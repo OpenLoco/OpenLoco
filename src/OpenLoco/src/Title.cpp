@@ -1,6 +1,8 @@
 #include "Title.h"
 #include "Audio/Audio.h"
 #include "Config.h"
+#include "Entities/EntityManager.h"
+#include "Entities/EntityTweener.h"
 #include "Environment.h"
 #include "Game.h"
 #include "GameCommands/GameCommands.h"
@@ -89,6 +91,10 @@ namespace OpenLoco::Title
             uint16_t backupWord = getGameState().var_014A;
             auto titlePath = Environment::getPath(Environment::PathId::title);
             SceneManager::removeSceneFlags(SceneManager::Flags::networked);
+
+            EntityManager::reset();
+            EntityTweener::reset();
+
             S5::importSaveToGameState(titlePath, S5::LoadFlags::titleSequence);
 
             CompanyManager::setControllingId(CompanyId(0));

@@ -297,6 +297,9 @@ namespace OpenLoco::Scenario
 
         Audio::pauseSound();
 
+        EntityManager::reset();
+        EntityTweener::reset();
+
         auto result = S5::importSaveToGameState(fullPath, S5::LoadFlags::scenario);
         Audio::unpauseSound();
         return result;
