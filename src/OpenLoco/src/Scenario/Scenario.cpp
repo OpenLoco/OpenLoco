@@ -4,6 +4,7 @@
 #include "Date.h"
 #include "Economy/Economy.h"
 #include "Entities/EntityManager.h"
+#include "Entities/EntityTweener.h"
 #include "Environment.h"
 #include "Game.h"
 #include "GameCommands/GameCommands.h"
@@ -202,6 +203,7 @@ namespace OpenLoco::Scenario
         CompanyManager::reset();
         StringManager::reset();
         EntityManager::reset();
+        EntityTweener::reset();
 
         Ui::Windows::Construction::Construction::reset();
         sub_46115C();

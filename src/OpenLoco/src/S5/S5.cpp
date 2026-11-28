@@ -5,6 +5,7 @@
 #include "Audio/Audio.h"
 #include "EditorController.h"
 #include "Entities/EntityManager.h"
+#include "Entities/EntityTweener.h"
 #include "Game.h"
 #include "GameState.h"
 #include "GameStateFlags.h"
@@ -904,6 +905,7 @@ namespace OpenLoco::S5
             {
                 CompanyManager::reset();
                 EntityManager::reset();
+                EntityTweener::reset();
             }
 
             EntityManager::resetSpatialIndex();
