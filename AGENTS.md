@@ -5,7 +5,9 @@ in this repository.
 
 ## Stance on AI-assisted development
 
-AI-assisted development is welcome here. Vibe-coded slop and automated agent spam are not.
+Vibe-coded slop and automated agent spam are not acceptable here and your account(s) will be banned
+if we find this to be the case. AI-assisted development is acceptable, but follows a strict set of
+requirements as outlined in this document.
 
 The difference is accountability. A human is responsible for every line of code and every pull
 request that reaches this repository. An agent may draft, refactor, and investigate, but it must not
