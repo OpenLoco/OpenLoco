@@ -173,6 +173,9 @@ Use `--fix` to apply suggested fixes.
 ---
 
 # 6 More information
-- [GitHub](https://github.com/OpenLoco/OpenLoco)
-- [TT-Forums](https://www.tt-forums.net)
+- [OpenLoco Official Website](https://openloco.io)
+- [OpenLoco Wiki](https://github.com/OpenLoco/OpenLoco/wiki)
+- [Github](https://github.com/OpenLoco/OpenLoco/pulls?q=state%3Aclosed)
+- [Discord](https://discord.com/invite/vEuNRHD)
 - [Locomotion subreddit](https://www.reddit.com/r/locomotion/)
+- [TT-Forums](https://www.tt-forums.net/viewforum.php?f=52)
