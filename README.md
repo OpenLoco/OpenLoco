@@ -9,9 +9,14 @@ An open source re-implementation of Chris Sawyer's Locomotion. A construction an
 - 1 - [Introduction](#1-introduction)
 - 2 - [Downloading the game (pre-built)](#2-downloading-the-game-pre-built)
 - 3 - [Contributing](#3-contributing)
+  - 3.1 - [Repository layout](#31-repository-layout)
+  - 3.2 - [Code conventions](#32-code-conventions)
+  - 3.3 - [Changelog](#33-changelog)
 - 4 - [Compiling the game](#4-compiling-the-game)
   - 4.1 - [Building prerequisites](#41-building-prerequisites)
   - 4.2 - [Compiling and running](#42-compiling-and-running)
+  - 4.3 - [Running the tests](#43-running-the-tests)
+  - 4.4 - [Code quality tooling](#44-code-quality-tooling)
 - 5 - [Licence](#5-licence)
 - 6 - [More information](#6-more-information)
 
@@ -56,6 +61,57 @@ Please have a look at our [issues for newcomers](https://github.com/OpenLoco/Ope
 
 For code contributions, please stick to our [code style](https://github.com/OpenLoco/OpenLoco/wiki/Coding-Style).
 You can use `clang-format` to apply these guidelines automatically.
+
+## 3.1 Repository layout
+
+OpenLoco is a C++ re-implementation of Chris Sawyer's Locomotion. The game logic is fully
+reimplemented.
+
+```
+src/
+  App/          entry point (Main.cpp), command line dispatch
+  Audio/        sound and music
+  Core/         streams, files, numerics, PRNG, containers
+  Diagnostics/  logging, assertions, crash handling
+  Engine/       world, vehicles, towns, industries, economy
+  Gfx/          rendering, images, palettes
+  Math/         vectors, trigonometry, fixed point
+  OpenLoco/     game orchestration, UI windows, save/load (S5)
+  Platform/     OS integration
+  Resources/    embedded resources
+  Utility/      small shared helpers
+  Version/      version metadata
+```
+
+Modules follow a common layout (`App` is the exception - it is just the entry point):
+
+- `include/OpenLoco/<Module>/*.hpp` - public headers, included as `<OpenLoco/Module/Header.hpp>`
+- `src/*.cpp` - implementation
+- `tests/*.cpp` - GoogleTest suites, registered in the module's `CMakeLists.txt` (currently
+  `Core`, `Diagnostics`, `Math`, `OpenLoco`, and `Utility`)
+
+Public headers must be self-contained; CI builds every header in isolation
+(`-DOPENLOCO_HEADER_CHECK=ON`).
+
+## 3.2 Code conventions
+
+- Formatting is enforced by `.clang-format` (4-space indent, LF line endings, braces on their own
+  line, no column limit). Run `scripts/check-code-formatting.sh` before pushing; CI fails on any
+  diff.
+- `.clang-tidy` warnings are errors. Only add checks once the codebase is clean of them.
+- `#pragma once` in headers, `namespace OpenLoco` (or a nested namespace such as `OpenLoco::World`),
+  `camelCase` functions and variables, `PascalCase` types.
+- Prefer existing helpers in `Core` and `Math` over new ad-hoc implementations.
+- Keep comments for non-obvious intent only. Do not narrate the code.
+
+## 3.3 Changelog
+
+User-visible changes need an entry in [CHANGELOG.md](CHANGELOG.md) under the current unreleased
+version. Entries are `- <Type>: [#<issue>] <description>` and must appear in this section order:
+
+`Headline feature`, `Feature`, `Improved`, `Change`, `Removed`, `Fix`, `Technical`
+
+Validate with `scripts/check-changelog-formatting` (it needs Node.js).
 
 ---
 
@@ -139,7 +195,30 @@ Note: Only arm64 builds have been tested.
 
 ---
 
-## 4.3 Code quality tooling
+## 4.3 Running the tests
+
+Unit tests are built by default (`OPENLOCO_BUILD_TESTS`). Run them with CTest:
+
+```
+ctest --test-dir build/windows --output-on-failure --parallel   # Windows
+ctest --test-dir build/posix --output-on-failure --parallel     # Linux / macOS
+```
+
+Headless gameplay verification uses the built-in CLI. This is how CI checks simulation
+determinism, and it is the fastest way to prove a gameplay change did not break the game:
+
+```
+OpenLoco --locomotion_path <path-to-locomotion> simulate <save.sv5> <ticks> -o result.sv5
+OpenLoco --locomotion_path <path-to-locomotion> compare <expected.sv5> result.sv5
+```
+
+`simulate` runs the game without a window for a fixed number of ticks; `compare` diffs two save
+files. CI runs exactly this pair against `OpenLoco/TestData` to catch simulation regressions. Use
+these in addition to, not instead of, playing the game.
+
+---
+
+## 4.4 Code quality tooling
 
 ### clang-format
 
