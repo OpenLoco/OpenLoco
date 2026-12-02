@@ -970,15 +970,6 @@ namespace OpenLoco::Input::Shortcuts
             {
                 binding = KeyboardBinding{ keyCode, modifiers };
             }
-            else if (binding.keyCode == keyCode && binding.modifiers == modifiers)
-            {
-                // Unbind any shortcut that is already using this keycode.
-                binding = KeyboardBinding{};
-            }
-            else
-            {
-                continue;
-            }
 
             configShortcuts[def.configName] = formatBinding(binding);
         }
