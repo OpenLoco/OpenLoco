@@ -199,7 +199,7 @@ namespace OpenLoco
             return;
         }
 
-        EntityTweener::get().reset();
+        EntityTweener::reset();
     }
 
     static double getGameSpeedFactor()
@@ -348,10 +348,9 @@ namespace OpenLoco
             return;
         }
 
-        auto& tweener = EntityTweener::get();
         if (!uncapped)
         {
-            tweener.reset();
+            EntityTweener::reset();
         }
 
         const auto numFixedTicks = static_cast<uint32_t>(_accumulator / kUpdateTime);
@@ -381,14 +380,14 @@ namespace OpenLoco
 
             if (uncapped)
             {
-                tweener.preTick();
+                EntityTweener::preTick();
             }
 
             tickGame();
 
             if (uncapped)
             {
-                tweener.postTick();
+                EntityTweener::postTick();
             }
         }
 
@@ -400,7 +399,7 @@ namespace OpenLoco
 
         if (uncapped)
         {
-            tweener.restore();
+            EntityTweener::restore();
         }
 
         updateInput();
@@ -408,7 +407,7 @@ namespace OpenLoco
 
         if (uncapped)
         {
-            tweener.tween(static_cast<float>(std::min(_gameAccumulator / kUpdateTime, 1.0)));
+            EntityTweener::tween(static_cast<float>(std::min(_gameAccumulator / kUpdateTime, 1.0)));
         }
 
         Ui::render();
