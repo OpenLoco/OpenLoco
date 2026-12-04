@@ -4,6 +4,7 @@
 #include "Graphics/Gfx.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
+#include "Graphics/SpriteMipMap.h"
 #include "Graphics/TextRenderer.h"
 #include "Localisation/Formatting.h"
 #include "Ui.h"
@@ -285,6 +286,38 @@ namespace OpenLoco::Gfx
                 return;
             }
 
+            // Past the zoom levels an object ships sprites for (and for every object that has no
+            // pre-rendered zoom sprites at all) the sprite would be scaled by chopping it up on the
+            // fly, which loses a lot of detail and, for the diamond shaped map sprites, punches holes
+            // into the image. Use a mip map - a proper downscale of the sprite, generated once and
+            // cached - for the remaining zoom levels instead. Because the mip map is already the
+            // right size it is drawn as a regular image at the shifted position.
+            if (zoom > 0 && !element->hasFlags(G1ElementFlags::noZoomDraw))
+            {
+                const auto level = static_cast<uint8_t>(static_cast<int8_t>(zoom));
+                const auto* mipImage = SpriteMipMap::get(image.getIndex(), level);
+                const G1Element* mipNoise = nullptr;
+                if (mipImage != nullptr && noiseImage != nullptr)
+                {
+                    // The noise mask has to be downscaled along with the image or it would be read
+                    // out of bounds. If it cannot be mip mapped, fall back to the scaled draw.
+                    if (image.hasNoiseMask())
+                    {
+                        mipNoise = SpriteMipMap::get(_noiseMaskImages[image.getNoiseMask()], level);
+                    }
+                    if (mipNoise == nullptr)
+                    {
+                        mipImage = nullptr;
+                    }
+                }
+
+                if (mipImage != nullptr)
+                {
+                    drawImagePaletteSet<0, false>(rt, Ui::Point(pos.x >> level, pos.y >> level), image, *mipImage, palette, mipNoise);
+                    return;
+                }
+            }
+
             const bool isRLE = element->hasFlags(G1ElementFlags::isRLECompressed);
             if (isRLE)
             {
@@ -480,7 +513,7 @@ namespace OpenLoco::Gfx
                         drawImageMaskedZoom<TZoomLevel - 1>(
                             rt,
                             zoom - 1,
-                            { static_cast<int16_t>(pos.x >> 1), static_cast<int16_t>(pos.y >> 1) },
+                            { pos.x >> 1, pos.y >> 1 },
                             image.withIndexOffset(-g1Image->zoomOffset),
                             maskImage.withIndexOffset(-g1ImageMask->zoomOffset));
                         return;

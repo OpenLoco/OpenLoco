@@ -114,6 +114,7 @@ set(OLOCO_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/RenderTarget.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/SoftwareDrawingContext.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/SoftwareDrawingEngine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/SpriteMipMap.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/TextRenderer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Gui.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Input.cpp"
@@ -508,6 +509,7 @@ set(OLOCO_HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/RenderTarget.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/SoftwareDrawingContext.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/SoftwareDrawingEngine.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/SpriteMipMap.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/TextRenderer.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Gui.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Input.h"
@@ -779,6 +781,7 @@ set(test_files
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/MapGeneratorTests.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/PaintTests.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/S5WidePositionsTests.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/SpriteMipMapTests.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/TileManagerTests.cpp"
 )
 

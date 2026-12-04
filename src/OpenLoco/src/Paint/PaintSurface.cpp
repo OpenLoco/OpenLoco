@@ -1485,9 +1485,15 @@ namespace OpenLoco::Paint
         return descriptor;
     }
 
-    // The colour the map window gives a water tile (see MapWindow.cpp). It is a palette index into the
-    // strip of water colours the water object provides, selected by how deep the water is.
-    static PaletteIndex_t getWaterTileColour(const World::SurfaceElement& elSurface)
+    // The colour a water tile is drawn in at the furthest zoom out levels.
+    //
+    // The map window shades water by how deep it is (see MapWindow.cpp), which is a palette index
+    // into the strip of water colours the water object provides. At the furthest zoom out levels a
+    // tile is only a pixel or two, so that shading just makes the water show whatever terrain
+    // happens to be under it (raising or lowering the sea bed changes the colour of the sea). Use a
+    // single colour from the water object instead, so that water always looks the same no matter
+    // what is under it.
+    static PaletteIndex_t getFarZoomWaterColour()
     {
         const auto* waterObj = ObjectManager::get<WaterObject>();
         const auto* waterImage = Gfx::getG1Element(waterObj->mapPixelImage);
@@ -1496,9 +1502,11 @@ namespace OpenLoco::Paint
             return PaletteIndex::transparent;
         }
 
-        const auto depth = (elSurface.water() * World::kMicroToSmallZStep - elSurface.baseZ()) / 2;
+        // Which entry of the water object's colour strip to use. Entry 0 is the shallowest shade,
+        // which is what the map window uses for water that is not deep.
+        constexpr int32_t kWaterColourIndex = 0;
         const auto colourCount = static_cast<int32_t>(waterImage->width) * waterImage->height;
-        return waterImage->offset[std::clamp(depth - 2, 0, std::max(0, colourCount - 1))];
+        return waterImage->offset[std::clamp(kWaterColourIndex, 0, std::max(0, colourCount - 1))];
     }
 
     // 0x004656BF
@@ -1507,6 +1515,15 @@ namespace OpenLoco::Paint
         session.setItemType(Ui::ViewportInteraction::InteractionItem::surface);
         const auto zoomLevel = session.getZoom();
         session.setDidPassSurface(true);
+
+        // At the furthest zoom out levels a water tile is drawn as a single flat water coloured
+        // rectangle (see below) and the land element under it is ignored completely: the surface, the
+        // terrain cliff edges and the water hill edges all draw land sprites. A tile is only a pixel
+        // or two at those levels, and the land sprites are drawn at the land's own height, so drawing
+        // them makes the sea show the sea bed straight through it (and ridges in the sea bed show up
+        // as stripes of the land's colour).
+        const auto isFarZoomOut = zoomLevel >= ZoomLevel::sixteenth;
+        const bool ignoreUnderwaterLand = isFarZoomOut && elSurface.water() != 0;
 
         // 0x00F252B0 / 0x00F252B4 but if 0x00F252B0 == -2 that means industrial
         const auto landObjId = elSurface.terrain();
@@ -1565,7 +1582,11 @@ namespace OpenLoco::Paint
         // 0x00F25344
         std::optional<SnowImage> snowImage = std::nullopt;
 
-        if (elSurface.isIndustrial())
+        if (ignoreUnderwaterLand)
+        {
+            // The land under far zoom water is not drawn at all.
+        }
+        else if (elSurface.isIndustrial())
         {
             // 0x00465C96
             auto* industry = IndustryManager::get(elSurface.industryId());
@@ -1811,7 +1832,8 @@ namespace OpenLoco::Paint
             }
         }
 
-        if (((session.getViewFlags() & Ui::ViewportFlags::flag_8) == Ui::ViewportFlags::none))
+        if (!ignoreUnderwaterLand
+            && ((session.getViewFlags() & Ui::ViewportFlags::flag_8) == Ui::ViewportFlags::none))
         {
             paintSurfaceCliffEdge(session, 2, baseHeight, tileDescriptors[2], cliffEdgeImageBase);
             paintSurfaceCliffEdge(session, 3, baseHeight, tileDescriptors[3], cliffEdgeImageBase);
@@ -1844,14 +1866,14 @@ namespace OpenLoco::Paint
             // a shade of the water palette map for each of its pixels and is meant to be blended with the
             // terrain below it, which cannot work once the terrain below it is no longer drawn (the blend
             // is transparent for most of the combinations that occur then, which is why water disappeared
-            // from the map at those levels). Draw the tile as a plain water coloured rectangle instead.
-            const auto isFarZoomOut = session.getZoom() >= ZoomLevel::sixteenth;
+            // from the map at those levels). Draw the tile as a single flat water coloured rectangle
+            // instead, so that the water is unaffected by the terrain underneath it.
             if (isFarZoomOut)
             {
                 if (ps != nullptr)
                 {
                     ps->flags |= PaintStructFlags::solidColour;
-                    ps->solidColour = getWaterTileColour(elSurface);
+                    ps->solidColour = getFarZoomWaterColour();
                 }
             }
             else
@@ -1871,10 +1893,13 @@ namespace OpenLoco::Paint
             }
 
             // Do water edges
-            paintSurfaceWaterCliffEdge(session, 2, waterHeight, tileDescriptors[2], cliffEdgeImageBase);
-            paintSurfaceWaterCliffEdge(session, 3, waterHeight, tileDescriptors[3], cliffEdgeImageBase);
-            paintSurfaceWaterCliffEdge(session, 0, waterHeight, tileDescriptors[0], cliffEdgeImageBase);
-            paintSurfaceWaterCliffEdge(session, 1, waterHeight, tileDescriptors[1], cliffEdgeImageBase);
+            if (!isFarZoomOut)
+            {
+                paintSurfaceWaterCliffEdge(session, 2, waterHeight, tileDescriptors[2], cliffEdgeImageBase);
+                paintSurfaceWaterCliffEdge(session, 3, waterHeight, tileDescriptors[3], cliffEdgeImageBase);
+                paintSurfaceWaterCliffEdge(session, 0, waterHeight, tileDescriptors[0], cliffEdgeImageBase);
+                paintSurfaceWaterCliffEdge(session, 1, waterHeight, tileDescriptors[1], cliffEdgeImageBase);
+            }
         }
 
         // Only used by dead code...

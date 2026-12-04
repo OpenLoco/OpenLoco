@@ -137,11 +137,12 @@ namespace OpenLoco::Ui
             // TODO: unused
             options.foregroundCullHeight = viewHeight / 2 + viewY;
         }
-        PaletteIndex_t fillColour = PaletteIndex::brown2;
-        if (hasFlags(ViewportFlags::underground_view | ViewportFlags::flag_7 | ViewportFlags::flag_8))
-        {
-            fillColour = PaletteIndex::black0;
-        }
+        // The background behind the map is always black. At the far zoom out levels the diamond
+        // shaped sprites the map is made of (surface tiles, the blank tiles used for the void, ...)
+        // cannot cover every screen pixel, so a non-black background would show through the gaps as
+        // a coloured speckle over the whole map. This used to be a brown palette colour, which is
+        // why the background turned brown as the view was zoomed out.
+        const PaletteIndex_t fillColour = PaletteIndex::black0;
         options.rotation = getRotation();
         options.viewFlags = flags;
 
