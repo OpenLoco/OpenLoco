@@ -525,7 +525,7 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
             }
         }
 
-        if (_tabObjectList.size() > 0)
+        if (!_tabObjectList.empty())
         {
             return { static_cast<int16_t>(_tabObjectList[0].index), _tabObjectList[0].object };
         }
@@ -1649,7 +1649,7 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
             ObjectManager::updateRoadObjectIdFlags();
             ObjectManager::updateDefaultLevelCrossingType();
             ObjectManager::resetDefaultTrackTypeObjectId();
-            ObjectManager::updateYearly2();
+            ObjectManager::tickYearly2();
             ObjectManager::updateTerraformObjects();
             Gfx::loadCurrency();
             Gfx::loadDefaultPalette();
@@ -1666,7 +1666,7 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
     }
 
     // 0x00473A04
-    static void onUpdate(Window& self)
+    static void onTick(Window& self)
     {
         WindowManager::invalidateWidget(WindowType::objectSelection, self.number, widx::objectImage);
 
@@ -1710,7 +1710,7 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
         .onResize = onResize,
         .onMouseDown = onMouseDown,
         .onDropdown = onDropdown,
-        .onUpdate = onUpdate,
+        .onTick = onTick,
         .getScrollSize = getScrollSize,
         .scrollMouseDown = onScrollMouseDown,
         .scrollMouseOver = onScrollMouseOver,

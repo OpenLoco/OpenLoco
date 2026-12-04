@@ -51,12 +51,12 @@ namespace OpenLoco::Vehicles
 
         TrackAndDirection::_TrackAndDirection tad() const
         {
-            return TrackAndDirection::_TrackAndDirection((trackAndDirection & 0x1F8) >> 3, trackAndDirection & 0x7);
+            return { static_cast<uint8_t>((trackAndDirection & 0x1F8) >> 3), static_cast<uint8_t>(trackAndDirection & 0x7) };
         }
 
         TrackAndDirection::_RoadAndDirection rad() const
         {
-            return TrackAndDirection::_RoadAndDirection((trackAndDirection & 0x78) >> 3, trackAndDirection & 0x7);
+            return { static_cast<uint8_t>((trackAndDirection & 0x78) >> 3), static_cast<uint8_t>(trackAndDirection & 0x7) };
         }
     };
 
@@ -120,14 +120,13 @@ namespace OpenLoco::Vehicles
 
     public:
         sfl::static_vector<LocationOfInterest, 4096> locs;
-        size_t count;
+        size_t count = 0;
         uint16_t mapSize;
         uint16_t mapSizeMask;
         uint16_t maxEntries;
 
         LocationOfInterestHashSet(uint16_t _maxSize)
-            : count()
-            , mapSize(_maxSize)
+            : mapSize(_maxSize)
             , mapSizeMask(_maxSize - 1)
             , maxEntries(_maxSize - kMinFreeSlots)
         {
@@ -169,22 +168,21 @@ namespace OpenLoco::Vehicles
 
         Iterator begin() const
         {
-            return Iterator(0, *this);
+            return { 0, *this };
         }
         Iterator end() const
         {
-            return Iterator(mapSize, *this);
+            return { mapSize, *this };
         }
     };
 
     struct RoutingResults
     {
         LocationOfInterestHashSet reachableLocs;
-        bool hasDeadEnd; // 0x01136085
+        bool hasDeadEnd = false; // 0x01136085
 
         RoutingResults(uint16_t maxSize)
             : reachableLocs(maxSize)
-            , hasDeadEnd(false)
         {
         }
     };

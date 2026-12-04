@@ -209,7 +209,7 @@ namespace OpenLoco::Ui::Windows::MapWindow
         x /= kTileSize;
         y /= kTileSize;
 
-        return Point(-x + y + World::TileManager::getMapColumns(), x + y);
+        return { -x + y + World::TileManager::getMapColumns(), x + y };
     }
 
     // 0x0046B8E6
@@ -1135,7 +1135,7 @@ namespace OpenLoco::Ui::Windows::MapWindow
     static uint16_t mapFrameNumber = 0;
 
     // 0x0046BA5B
-    static void onUpdate(Window& self)
+    static void onTick(Window& self)
     {
         self.frameNo++;
         self.callPrepareDraw();
@@ -2234,7 +2234,7 @@ namespace OpenLoco::Ui::Windows::MapWindow
         .onClose = onClose,
         .onMouseUp = onMouseUp,
         .onResize = onResize,
-        .onUpdate = onUpdate,
+        .onTick = onTick,
         .getScrollSize = getScrollSize,
         .scrollMouseDown = scrollMouseDown,
         .scrollMouseDrag = scrollMouseDown,

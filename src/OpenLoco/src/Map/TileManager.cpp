@@ -356,7 +356,7 @@ namespace OpenLoco::World::TileManager
 
     std::span<const TileElementEntry> getEntries()
     {
-        return std::span<const TileElementEntry>(tileState().entries.data(), static_cast<size_t>(tileState().entriesEnd));
+        return { tileState().entries.data(), static_cast<size_t>(tileState().entriesEnd) };
     }
 
     uint32_t numFreeElements()
@@ -433,10 +433,10 @@ namespace OpenLoco::World::TileManager
         if (index >= tileState().tiles.size())
         {
             Logging::error("Attempted to get tile out of bounds! ({0}, {1})", pos.x, pos.y);
-            return Tile(pos, nullptr);
+            return { pos, nullptr };
         }
 
-        return Tile(pos, tileState().tiles[index]);
+        return { pos, tileState().tiles[index] };
     }
 
     Tile get(Pos2 pos)
@@ -1289,7 +1289,7 @@ namespace OpenLoco::World::TileManager
             case ElementType::surface:
             {
                 auto& elSurface = el.get<SurfaceElement>();
-                return updateSurface(elSurface, loc);
+                return tickSurface(elSurface, loc);
             }
             case ElementType::building:
             {
@@ -1298,7 +1298,7 @@ namespace OpenLoco::World::TileManager
             }
             case ElementType::tree:
             {
-                return updateTreeElement(el, loc);
+                return tickTreeElement(el, loc);
             }
             case ElementType::road:
             {
@@ -1361,7 +1361,7 @@ namespace OpenLoco::World::TileManager
         getGameState().tileUpdateStartLocation = World::toWorldSpace(TilePos2(shift & 0xF, shift >> 4));
         if (shift == 0)
         {
-            IndustryManager::updateProducedCargoStats();
+            IndustryManager::tickProducedCargoStats();
         }
     }
 
@@ -1876,7 +1876,7 @@ namespace OpenLoco::World::TileManager
     }
 
     // 0x0047AB9B
-    void updateYearly()
+    void tickYearly()
     {
         auto& gs = getGameState();
         auto& ts = gs.tileState;

@@ -162,7 +162,7 @@ namespace OpenLoco
             }
             constexpr World::Pos3 getPosition() const
             {
-                return World::Pos3(posX, posY, posZ * 4 /*World::kSmallZStep*/);
+              return { posX, posY, posZ * 4 /*World::kSmallZStep*/ };
             }
             constexpr uint8_t getTrackRoadId() const
             {
@@ -279,15 +279,15 @@ namespace OpenLoco
         bool isVehicleIndexUnlocked(const uint8_t vehicleIndex) const;
         void recalculateTransportCounts();
         void clearOwnerStatusForDeletedVehicle(EntityId vehicleId);
-        void updateDaily();
-        void updateDailyLogic();
-        void updateDailyPlayer();
+        void tickDaily();
+        void tickDailyLogic();
+        void tickDailyPlayer();
         void evaluateChallengeProgress();
-        void updateDailyControllingPlayer();
-        void updateMonthlyHeadquarters();
-        void updateMonthly1();
-        void updateLoanAutorepay();
-        void updateQuarterly();
+        void tickDailyControllingPlayer();
+        void tickMonthlyHeadquarters();
+        void tickMonthly1();
+        void tickLoanAutorepay();
+        void tickQuarterly();
         void updateVehicleColours();
         void updateHeadquartersColour();
         void updateOwnerEmotion();
@@ -315,7 +315,7 @@ namespace OpenLoco
 
     AvailableTracksAndRoads companyGetAvailableRailTracks(const CompanyId id);
     AvailableTracksAndRoads companyGetAvailableRoads(const CompanyId id);
-    void updateYearly(Company& company);
+    void tickYearly(Company& company);
     struct ProfitAndValue
     {
         currency48_t vehicleProfit;

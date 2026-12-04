@@ -69,12 +69,12 @@ namespace OpenLoco::Platform
             wExePath = std::make_unique<wchar_t[]>(wExePathCapacity);
             size = GetModuleFileNameW(hModule, wExePath.get(), wExePathCapacity);
         } while (size >= wExePathCapacity);
-        return fs::path(wExePath.get());
+        return { wExePath.get() };
     }
 
     fs::path getCurrentExecutablePath()
     {
-        return WIN32_GetModuleFileNameW(nullptr);
+        return { WIN32_GetModuleFileNameW(nullptr) };
     }
 
     std::vector<fs::path> getDrives()
@@ -91,7 +91,7 @@ namespace OpenLoco::Platform
                 // Remove unaccessable drives (if error it is unaccessable)
                 if (fs::is_directory(drive, ec))
                 {
-                    drives.push_back(drive);
+                    drives.emplace_back(drive);
                 }
             }
         }

@@ -1,5 +1,7 @@
 #include "Network/NetworkClient.h"
 #include "Config.h"
+#include "Entities/EntityManager.h"
+#include "Entities/EntityTweener.h"
 #include "GameCommands/GameCommands.h"
 #include "Logging.h"
 #include "Network/NetworkConnection.h"
@@ -66,7 +68,7 @@ void NetworkClient::onClose()
     }
 }
 
-void NetworkClient::onUpdate()
+void NetworkClient::onTick()
 {
     processReceivedPackets();
     if (_status == NetworkClientStatus::connecting)
@@ -116,7 +118,7 @@ void NetworkClient::processReceivedPackets()
                 return;
             }
         }
-        _serverConnection->update();
+        _serverConnection->tick();
     }
 }
 
@@ -232,7 +234,7 @@ void NetworkClient::receiveRequestStateResponseChunkPacket(const RequestStateRes
         }
 
         auto& rchunk = _requestStateChunksReceived[responseChunk.index];
-        if (rchunk.data.size() == 0)
+        if (rchunk.data.empty())
         {
             rchunk.offset = responseChunk.offset;
             rchunk.data.assign(responseChunk.data, responseChunk.data + responseChunk.dataSize);
@@ -265,6 +267,9 @@ void NetworkClient::processFullState(std::span<uint8_t const> fullData)
     _localGameCommandIndex = extra->gameCommandIndex;
     _localTick = extra->tick;
     updateLocalTick();
+
+    EntityManager::reset();
+    EntityTweener::reset();
 
     BinaryStream bs(fullData.data(), fullData.size() - sizeof(ExtraState));
     if (S5::importSaveToGameState(bs, S5::LoadFlags::none))

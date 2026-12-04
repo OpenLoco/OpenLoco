@@ -670,7 +670,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
         }
 
         // 0x004B30F3
-        static void onUpdate(Window& self)
+        static void onTick(Window& self)
         {
             self.frameNo += 1;
             self.callPrepareDraw();
@@ -1168,7 +1168,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .onResize = onResize,
             .onMouseDown = onMouseDown,
             .onDropdown = onDropdown,
-            .onUpdate = onUpdate,
+            .onTick = onTick,
             .onToolUpdate = onToolUpdate,
             .onToolDown = onToolDown,
             .onToolAbort = onToolAbort,
@@ -1372,7 +1372,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
 
         // 0x004B3C45
         // "Show <vehicle> design details and options" tab in vehicle window
-        static void onUpdate(Window& self)
+        static void onTick(Window& self)
         {
             self.frameNo += 1;
             self.callPrepareDraw();
@@ -2028,7 +2028,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .onResize = onResize,
             .onMouseDown = onMouseDown,
             .onDropdown = onDropdown,
-            .onUpdate = onUpdate,
+            .onTick = onTick,
             .onHandleInputBegin = listWindowOnHandleInputBegin,
             .onHandleInputEnd = listWindowOnHandleInputEnd,
             .onToolUpdate = onToolUpdate,
@@ -2665,7 +2665,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
         }
 
         // 0x004B4607
-        static void onUpdate(Window& self)
+        static void onTick(Window& self)
         {
             self.frameNo += 1;
             self.callPrepareDraw();
@@ -2676,7 +2676,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .onMouseUp = onMouseUp,
             .onMouseDown = onMouseDown,
             .onDropdown = onDropdown,
-            .onUpdate = onUpdate,
+            .onTick = onTick,
             .onHandleInputBegin = listWindowOnHandleInputBegin,
             .onHandleInputEnd = listWindowOnHandleInputEnd,
             .getScrollSize = getScrollSize,
@@ -2861,7 +2861,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
         }
 
         // 0x004B5995
-        static void onUpdate(Window& self)
+        static void onTick(Window& self)
         {
             self.frameNo += 1;
             self.callPrepareDraw();
@@ -2870,7 +2870,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
 
         static constexpr WindowEventList kEvents = {
             .onMouseUp = onMouseUp,
-            .onUpdate = onUpdate,
+            .onTick = onTick,
             .textInput = Common::textInput,
             .tooltip = tooltip,
             .prepareDraw = prepareDraw,
@@ -2887,7 +2887,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
     {
         static Vehicles::OrderRingView getOrderTable(const Vehicles::VehicleHead* const head)
         {
-            return Vehicles::OrderRingView(head->orderTableOffset);
+            return { head->orderTableOffset };
         }
 
         // 0x004B509B
@@ -3239,7 +3239,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
 
         // 0x004B55D1
         // "Show <vehicle> route details" tab in vehicle window
-        static void onUpdate(Window& self)
+        static void onTick(Window& self)
         {
             self.frameNo += 1;
             self.callPrepareDraw();
@@ -3346,7 +3346,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
                     }
                 }
             }
-            return ViewportInteraction::InteractionArg(interaction.pos, enumValue(stationId), ViewportInteraction::InteractionItem::stationLabel, interaction.modId);
+            return { interaction.pos, enumValue(stationId), ViewportInteraction::InteractionItem::stationLabel, interaction.modId };
         }
 
         // 0x004B5BA3
@@ -4111,7 +4111,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .onMouseUp = onMouseUp,
             .onMouseDown = onMouseDown,
             .onDropdown = onDropdown,
-            .onUpdate = onUpdate,
+            .onTick = onTick,
             .onHandleInputBegin = listWindowOnHandleInputBegin,
             .onHandleInputEnd = listWindowOnHandleInputEnd,
             .onToolDown = onToolDown,
