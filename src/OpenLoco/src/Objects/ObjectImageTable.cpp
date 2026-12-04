@@ -1,5 +1,6 @@
 #include "Objects/ObjectImageTable.h"
 #include "Graphics/Gfx.h"
+#include "Graphics/SpriteMipMap.h"
 #include <OpenLoco/Core/Exception.hpp>
 
 namespace OpenLoco::ObjectManager
@@ -41,6 +42,10 @@ namespace OpenLoco::ObjectManager
             }
             *Gfx::getG1Element(_totalNumImages + i) = g1Element;
         }
+        // Prepare the mip maps of the images that were just loaded so that rendering only has to
+        // look them up (the palette is already loaded by this point).
+        Gfx::SpriteMipMap::generateRange(_totalNumImages, g1Header.numEntries);
+
         _totalNumImages += g1Header.numEntries;
         return res;
     }
