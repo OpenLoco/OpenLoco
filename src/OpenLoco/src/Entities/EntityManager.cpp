@@ -162,8 +162,8 @@ namespace OpenLoco::EntityManager
             return getSpatialIndexNullIndex();
         }
 
-        const auto tileX = std::abs(loc.x) / World::kTileSize;
-        const auto tileY = std::abs(loc.y) / World::kTileSize;
+        const auto tileX = static_cast<size_t>(std::abs(loc.x)) / World::kTileSize;
+        const auto tileY = static_cast<size_t>(std::abs(loc.y)) / World::kTileSize;
 
         const auto pitch = static_cast<size_t>(World::TileManager::getMapPitch());
         if (tileX >= pitch || tileY >= pitch)
