@@ -19,11 +19,11 @@
 #include <algorithm>
 #include <csetjmp>
 #include <cstdint>
+#include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <limits>
-#include <malloc.h>
 #include <ostream>
 #include <png.h>
 #include <pngconf.h>

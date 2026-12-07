@@ -1,13 +1,13 @@
 #pragma once
 
-#include "OpenLoco/Core/BitSet.hpp"
-#include "OpenLoco/Core/EnumFlags.hpp"
-#include "OpenLoco/Core/Prng.h"
-#include "OpenLoco/Engine/Types.hpp"
-#include "OpenLoco/Engine/World.hpp"
-#include "OpenLoco/Map/TileLoop.hpp"
-#include "OpenLoco/Types.hpp"
-#include "S5/Limits.h"
+#include <OpenLoco/Core/BitSet.hpp>
+#include <OpenLoco/Core/EnumFlags.hpp>
+#include <OpenLoco/Core/Prng.h>
+#include <OpenLoco/Engine/Types.hpp>
+#include <OpenLoco/Engine/World.hpp>
+#include <OpenLoco/Map/TileLoop.hpp>
+#include <OpenLoco/S5/Limits.h>
+#include <OpenLoco/Types.hpp>
 #include <cstdint>
 #include <limits>
 #include <span>

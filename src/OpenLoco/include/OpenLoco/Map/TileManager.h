@@ -1,14 +1,14 @@
 #pragma once
 
-#include "OpenLoco/Core/EnumFlags.hpp"
-#include "OpenLoco/Core/Store.hpp"
-#include "OpenLoco/Engine/Types.hpp"
-#include "OpenLoco/Engine/World.hpp"
 #include "Tile.h"
 #include "TileClearance.h"
 #include "TileElement.h"
 #include "TileElementEntry.h"
 #include "Types.hpp"
+#include <OpenLoco/Core/EnumFlags.hpp>
+#include <OpenLoco/Core/Store.hpp>
+#include <OpenLoco/Engine/Types.hpp>
+#include <OpenLoco/Engine/World.hpp>
 #include <cstdint>
 #include <span>
 

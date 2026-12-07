@@ -67,8 +67,8 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <iterator>
-#include <malloc.h>
 #include <optional>
 #include <utility>
 
