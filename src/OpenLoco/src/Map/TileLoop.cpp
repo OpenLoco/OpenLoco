@@ -8,23 +8,23 @@ namespace OpenLoco::World
     {
         auto clampedA = TileManager::clampTileCoords(posA);
         auto clampedB = TileManager::clampTileCoords(posB);
-        return TilePosRangeView(clampedA, clampedB);
+        return { clampedA, clampedB };
     }
 
     TilePosRangeView getClampedRange(const Pos2& posA, const Pos2& posB)
     {
         auto clampedA = TileManager::clampCoords(posA);
         auto clampedB = TileManager::clampCoords(posB);
-        return TilePosRangeView(toTileSpace(clampedA), toTileSpace(clampedB));
+        return { toTileSpace(clampedA), toTileSpace(clampedB) };
     }
 
     TilePosRangeView getDrawableTileRange()
     {
-        return TilePosRangeView({ 1, 1 }, { TileManager::getMapColumns() - 2, TileManager::getMapRows() - 2 });
+        return { { 1, 1 }, { TileManager::getMapColumns() - 2, TileManager::getMapRows() - 2 } };
     }
 
     TilePosRangeView getWorldRange()
     {
-        return TilePosRangeView({ 0, 0 }, { TileManager::getMapColumns() - 1, TileManager::getMapRows() - 1 });
+        return { { 0, 0 }, { TileManager::getMapColumns() - 1, TileManager::getMapRows() - 1 } };
     }
 }

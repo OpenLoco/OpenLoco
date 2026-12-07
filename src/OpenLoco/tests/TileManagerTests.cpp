@@ -13,6 +13,7 @@
 #include <array>
 #include <cstring>
 #include <gtest/gtest.h>
+#include <limits>
 #include <vector>
 
 using namespace OpenLoco::World;
@@ -1126,8 +1127,7 @@ TEST_F(TileManagerTest, LargestMapDimensions)
     // The largest supported map must be addressable end to end. World coordinates are 16 bit, so
     // the far edge of the map has to stay within the coordinate type.
     constexpr OpenLoco::coord_t kDimension = TileManager::kMaxMapDimension;
-    static_assert((static_cast<int32_t>(TileManager::kMaxMapDimension) - 1) * kTileSize <= std::numeric_limits<OpenLoco::coord_t>::max(),
-        "the far edge of the largest map must fit in the coordinate type");
+    static_assert((static_cast<int32_t>(TileManager::kMaxMapDimension) - 1) * kTileSize <= std::numeric_limits<OpenLoco::coord_t>::max(), "the far edge of the largest map must fit in the coordinate type");
 
     TileManager::setMapSize(kDimension, kDimension);
 

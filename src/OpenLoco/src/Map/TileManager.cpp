@@ -140,16 +140,18 @@ namespace OpenLoco::World::TileManager
 
     TilePos2 clampTileCoords(const TilePos2& coords)
     {
-        return TilePos2(
+        return {
             std::clamp<coord_t>(coords.x, 0, getMapColumns() - 1),
-            std::clamp<coord_t>(coords.y, 0, getMapRows() - 1));
+            std::clamp<coord_t>(coords.y, 0, getMapRows() - 1),
+        };
     }
 
     Pos2 clampCoords(const Pos2& coords)
     {
-        return Pos2(
+        return {
             std::clamp<coord_t>(coords.x, 0, getMapWidth() - 1),
-            std::clamp<coord_t>(coords.y, 0, getMapHeight() - 1));
+            std::clamp<coord_t>(coords.y, 0, getMapHeight() - 1),
+        };
     }
 
     // drawing coordinates validation differs from general valid coordinate validation
