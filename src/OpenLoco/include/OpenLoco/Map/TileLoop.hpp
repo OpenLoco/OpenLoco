@@ -1,10 +1,15 @@
 #pragma once
 
-#include "Tile.h"
-#include "TileManager.h"
-#include <OpenLoco/Engine/World.hpp>
+#include "OpenLoco/Engine/World.hpp"
 #include <cassert>
+#include <cstdint>
 #include <iterator>
+
+namespace OpenLoco::World::TileManager
+{
+    int32_t getMapWidth();
+    int32_t getMapHeight();
+}
 
 namespace OpenLoco::World
 {
