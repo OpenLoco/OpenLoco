@@ -3,6 +3,8 @@
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/General/RenameStation.h"
 #include "Graphics/Colour.h"
+#include "Graphics/DrawingContext.h"
+#include "Graphics/Font.h"
 #include "Graphics/Gfx.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
@@ -11,12 +13,21 @@
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
 #include "Map/MapSelection.h"
 #include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Objects/CargoObject.h"
 #include "Objects/InterfaceSkinObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/Ui/Size.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Utility/String.hpp"
+#include "Types.hpp"
+#include "Ui.h"
+#include "Ui/ScrollFlags.hpp"
 #include "Ui/ToolManager.h"
 #include "Ui/Widget.h"
 #include "Ui/Widgets/CaptionWidget.h"
@@ -27,16 +38,29 @@
 #include "Ui/Widgets/ScrollViewWidget.h"
 #include "Ui/Widgets/TabWidget.h"
 #include "Ui/Widgets/ViewportWidget.h"
+#include "Ui/Window.h"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Vehicles/OrderManager.h"
+#include "Vehicles/Orders.h"
 #include "Vehicles/Vehicle.h"
 #include "Vehicles/VehicleDraw.h"
 #include "Vehicles/VehicleHead.h"
 #include "Vehicles/VehicleManager.h"
+#include "Viewport.hpp"
 #include "ViewportManager.h"
 #include "World/CompanyManager.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
-#include <OpenLoco/Utility/String.hpp>
+#include "ZoomLevel.hpp"
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <iterator>
+#include <optional>
+#include <span>
+#include <string.h>
+#include <utility>
 
 using namespace OpenLoco::World;
 
@@ -1201,7 +1225,7 @@ namespace OpenLoco::Ui::Windows::Station
     {
         TileLoop tileLoop;
 
-        for (uint32_t posId = 0; posId < kMapSize; posId++)
+        for (uint32_t posId = 0; posId < World::TileManager::getMapSize(); posId++)
         {
             if (isWithinCatchmentDisplay(tileLoop.current()))
             {

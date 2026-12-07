@@ -1,6 +1,10 @@
 #pragma once
 
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
 #include "TileElement.h"
+#include "Types.hpp"
+#include <cstdint>
 
 namespace OpenLoco::World
 {

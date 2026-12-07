@@ -8,20 +8,35 @@
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
 #include "Map/SurfaceElement.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Objects/BuildingObject.h"
 #include "Objects/CargoObject.h"
 #include "Objects/ClimateObject.h"
 #include "Objects/IndustryObject.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Core/LocoFixedVector.hpp"
+#include "OpenLoco/Core/Prng.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Random.h"
+#include "S5/Limits.h"
 #include "SceneManager.h"
+#include "Types.hpp"
 #include "Ui/WindowManager.h"
-#include "World/CompanyManager.h"
+#include "Ui/WindowType.h"
+#include "World/Industry.h"
 #include "World/TownManager.h"
-#include <OpenLoco/Math/Vector.hpp>
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <iterator>
 #include <numeric>
+#include <optional>
 
 namespace OpenLoco::IndustryManager
 {
@@ -266,12 +281,12 @@ namespace OpenLoco::IndustryManager
         for (auto i = 0; i < kFindRandomNewIndustryAttempts; ++i)
         {
             // Replace the below with this after validating the function
-            // Map::Pos2 randomPos{
-            //     Map::TilePos2(gPrng1().randNext(Map::kMapRows), gPrng1().randNext(Map::kMapColumns))
+            // World::Pos2 randomPos{
+            //     World::TilePos2(gPrng1().randNext(World::TileManager::getMapRows()), gPrng1().randNext(World::TileManager::getMapColumns()))
             // };
             const auto randomNum = gPrng1().randNext();
 
-            const auto randomPos = World::toWorldSpace(World::TilePos2((((randomNum >> 16) * World::kMapRows) >> 16), (((randomNum & 0xFFFF) * World::kMapColumns) >> 16)));
+            const auto randomPos = World::toWorldSpace(World::TilePos2((((randomNum >> 16) * World::TileManager::getMapRows()) >> 16), (((randomNum & 0xFFFF) * World::TileManager::getMapColumns()) >> 16)));
 
             if (isTooCloseToNearbyIndustries(randomPos))
             {

@@ -10,15 +10,17 @@
 #include "GameCommands/GameCommands.h"
 #include "GameState.h"
 #include "GameStateFlags.h"
+#include "Graphics/Colour.h"
 #include "Graphics/Gfx.h"
-#include "Graphics/PaletteMap.h"
 #include "Gui.h"
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
 #include "Map/AnimationManager.h"
 #include "Map/MapGenerator/MapGenerator.h"
 #include "Map/SurfaceElement.h"
+#include "Map/TileElement.h"
 #include "Map/TileManager.h"
 #include "Map/WaveManager.h"
 #include "MessageManager.h"
@@ -26,30 +28,42 @@
 #include "Objects/CargoObject.h"
 #include "Objects/ClimateObject.h"
 #include "Objects/LandObject.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectIndex.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/ScenarioTextObject.h"
 #include "Objects/WaterObject.h"
 #include "OpenLoco.h"
+#include "OpenLoco/Core/Prng.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Platform/Platform.h"
 #include "S5/S5.h"
 #include "Scenario/ScenarioConstruction.h"
 #include "Scenario/ScenarioManager.h"
 #include "Scenario/ScenarioObjective.h"
 #include "Scenario/ScenarioOptions.h"
 #include "SceneManager.h"
-#include "Title.h"
+#include "Types.hpp"
+#include "Ui/Window.h"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Ui/Windows/Construction/Construction.h"
 #include "Vehicles/OrderManager.h"
 #include "Vehicles/RoutingManager.h"
+#include "World/Company.h"
 #include "World/CompanyManager.h"
 #include "World/CompanyRecords.h"
 #include "World/IndustryManager.h"
 #include "World/StationManager.h"
 #include "World/TownManager.h"
-
-#include <OpenLoco/Platform/Platform.h>
+#include "ZoomLevel.hpp"
 #include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <iterator>
+#include <string.h>
+#include <string>
 
 using namespace OpenLoco::World;
 using namespace OpenLoco::Ui;
@@ -589,13 +603,16 @@ namespace OpenLoco::Scenario
     {
         auto& options = Scenario::getOptions();
         const auto kPreviewSize = sizeof(options.preview[0]);
-        const auto kMapSkipFactor = kMapRows / kPreviewSize;
+        const auto kStepSizeX = World::TileManager::getMapColumns() / static_cast<float>(kPreviewSize);
+        const auto kStepSizeY = World::TileManager::getMapRows() / static_cast<float>(kPreviewSize);
 
         for (auto y = 0U; y < kPreviewSize; y++)
         {
             for (auto x = 0U; x < kPreviewSize; x++)
             {
-                auto pos = TilePos2(kMapColumns - (x + 1) * kMapSkipFactor + 1, y * kMapSkipFactor + 1);
+                auto pos = TilePos2(
+                    static_cast<tile_coord_t>(World::TileManager::getMapColumns() - (x + 1) * kStepSizeX + 1),
+                    static_cast<tile_coord_t>(y * kStepSizeY + 1));
                 options.preview[y][x] = getPreviewColourByTilePos(pos);
             }
         }

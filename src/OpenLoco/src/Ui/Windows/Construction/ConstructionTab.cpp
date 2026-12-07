@@ -5,6 +5,9 @@
 #include "GameCommands/Track/CreateTrack.h"
 #include "GameCommands/Track/RemoveTrack.h"
 #include "GameState.h"
+#include "Graphics/Colour.h"
+#include "Graphics/DrawingContext.h"
+#include "Graphics/Gfx.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
 #include "Graphics/TextRenderer.h"
@@ -14,6 +17,7 @@
 #include "Map/MapSelection.h"
 #include "Map/RoadElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
 #include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/Track/Track.h"
@@ -26,21 +30,43 @@
 #include "Objects/RoadObject.h"
 #include "Objects/TrackExtraObject.h"
 #include "Objects/TrackObject.h"
+#include "OpenLoco/Audio/AudioChannel.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/Ui/Rect.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Paint/Paint.h"
 #include "Paint/PaintTile.h"
+#include "Scenario/ScenarioConstruction.h"
+#include "Speed.hpp"
 #include "Tutorial.h"
+#include "Types.hpp"
+#include "Ui.h"
 #include "Ui/Dropdown.h"
 #include "Ui/ToolManager.h"
 #include "Ui/ToolTip.h"
 #include "Ui/ViewportInteraction.h"
 #include "Ui/Widget.h"
+#include "Ui/Widgets/ButtonWidget.h"
 #include "Ui/Widgets/DropdownWidget.h"
 #include "Ui/Widgets/ImageButtonWidget.h"
 #include "Ui/Widgets/Wt3Widget.h"
+#include "Ui/Window.h"
+#include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Ui/Windows/Construction/Blueprints.h"
 #include "Ui/Windows/Construction/Construction.h"
+#include "World/Company.h"
 #include "World/CompanyManager.h"
-#include "World/Station.h"
+#include "ZoomLevel.hpp"
+#include <algorithm>
+#include <cstdint>
+#include <iterator>
+#include <limits>
+#include <optional>
+#include <span>
+#include <utility>
 
 using namespace OpenLoco::World;
 using namespace OpenLoco::World::TileManager;
@@ -2196,7 +2222,7 @@ namespace OpenLoco::Ui::Windows::Construction::Construction
         {
             for (const auto& tile : getMapSelectionFreeFormTiles())
             {
-                if (!World::validCoords(tile))
+                if (!World::TileManager::validCoords(tile))
                 {
                     continue;
                 }

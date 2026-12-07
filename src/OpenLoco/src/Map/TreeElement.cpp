@@ -1,20 +1,32 @@
 #include "Map/TreeElement.h"
+#include "GameCommands/GameCommands.h"
 #include "GameCommands/Terraform/CreateTree.h"
+#include "Graphics/Colour.h"
+#include "Map/QuarterTile.h"
 #include "Map/RoadElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
 #include "Map/TileClearance.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
 #include "Map/Tree.h"
 #include "Objects/IndustryObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/TreeObject.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
 #include "Random.h"
 #include "Scenario/Scenario.h"
 #include "SceneManager.h"
 #include "ViewportManager.h"
 #include "World/IndustryManager.h"
-#include <OpenLoco/Core/Numerics.hpp>
+#include "ZoomLevel.hpp"
+#include <array>
+#include <bit>
+#include <cstdint>
 
 namespace OpenLoco::World
 {
@@ -292,7 +304,7 @@ namespace OpenLoco::World
             }
 
             const auto newTreePos = loc + randOffset;
-            if (!validCoords(newTreePos))
+            if (!World::TileManager::validCoords(newTreePos))
             {
                 return true;
             }
