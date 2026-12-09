@@ -11,15 +11,10 @@
 #include "TreeElement.h"
 #include "WallElement.h"
 #include <OpenLoco/Core/Store.hpp>
-#include <OpenLoco/Engine/World.hpp>
-#include <array>
-#include <cstdint>
 #include <vector>
 
 namespace OpenLoco::World
 {
-    constexpr auto kTileStateNumTiles = kMapPitch * kMapColumns;
-
     struct TileState
     {
         Store<SurfaceElement> surface;
@@ -32,7 +27,7 @@ namespace OpenLoco::World
         Store<RoadElement> road;
         Store<IndustryElement> industry;
 
-        std::array<TileElementEntry*, kTileStateNumTiles> tiles{};
+        std::vector<TileElementEntry*> tiles{};
         std::vector<TileElementEntry> entries;
         std::ptrdiff_t entriesEnd = 0;
     };

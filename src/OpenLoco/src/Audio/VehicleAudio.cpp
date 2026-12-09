@@ -1,24 +1,36 @@
 #include "Audio/VehicleAudio.h"
 #include "Audio/Audio.h"
-#include "Entities/EntityManager.h"
 #include "Game.h"
 #include "GameStateFlags.h"
 #include "Location.hpp"
-#include "Logging.h"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
 #include "Map/TileManager.h"
 #include "Objects/SoundObject.h"
+#include "OpenLoco/Audio/AudioChannel.h"
+#include "OpenLoco/Audio/AudioEffect.h"
+#include "OpenLoco/Audio/AudioEngine.h"
+#include "OpenLoco/Audio/AudioHandle.h"
+#include "OpenLoco/Engine/World.hpp"
 #include "SceneManager.h"
+#include "Types.hpp"
+#include "Ui.h"
+#include "Ui/Window.h"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Vehicles/Vehicle.h"
 #include "Vehicles/Vehicle2.h"
 #include "Vehicles/VehicleHead.h"
 #include "Vehicles/VehicleManager.h"
 #include "Vehicles/VehicleTail.h"
-#include <OpenLoco/Audio/AudioEngine.h>
+#include "Viewport.hpp"
+#include "ZoomLevel.hpp"
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <utility>
 
 using namespace OpenLoco::Ui;
-using namespace OpenLoco::Diagnostics;
 
 namespace OpenLoco::Audio
 {
@@ -37,7 +49,7 @@ namespace OpenLoco::Audio
 
     static bool isUnderground(const World::Pos3& pos)
     {
-        if (pos.x == Location::null || !World::validCoords(pos))
+        if (pos.x == Location::null || !World::TileManager::validCoords(pos))
         {
             return false;
         }

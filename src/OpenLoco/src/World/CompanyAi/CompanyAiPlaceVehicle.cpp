@@ -1,5 +1,6 @@
 #include "World/CompanyAi/CompanyAiPlaceVehicle.h"
 #include "Date.h"
+#include "GameCommands/GameCommands.h"
 #include "GameCommands/Vehicles/VehicleChangeRunningMode.h"
 #include "GameCommands/Vehicles/VehiclePlace.h"
 #include "GameCommands/Vehicles/VehiclePlaceAir.h"
@@ -8,19 +9,28 @@
 #include "GameState.h"
 #include "Map/RoadElement.h"
 #include "Map/StationElement.h"
+#include "Map/Tile.h"
 #include "Map/TileManager.h"
 #include "Map/Track/TrackData.h"
 #include "Map/TrackElement.h"
 #include "Objects/AirportObject.h"
 #include "Objects/ObjectManager.h"
+#include "Objects/VehicleObject.h"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Random.h"
+#include "Types.hpp"
 #include "Vehicles/Vehicle.h"
-#include "Vehicles/VehicleBody.h"
 #include "Vehicles/VehicleBogie.h"
 #include "Vehicles/VehicleHead.h"
 #include "Vehicles/VehicleManager.h"
 #include "World/Company.h"
+#include "World/CompanyAi/CompanyAi.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
+#include <cassert>
+#include <cstdint>
+#include <optional>
 
 namespace OpenLoco::CompanyAi
 {
@@ -95,7 +105,7 @@ namespace OpenLoco::CompanyAi
         const auto randX = ((randVal & 0xFU) - 7) * 32;
         const auto randY = (((randVal >> 4) & 0xFU) - 7) * 32;
         const auto randPos = World::Pos2(pos.x + randX, pos.y + randY);
-        if (!validCoords(randPos))
+        if (!World::TileManager::validCoords(randPos))
         {
             return std::nullopt;
         }
@@ -217,7 +227,7 @@ namespace OpenLoco::CompanyAi
         const auto randX = ((randVal & 0xFU) - 7) * 32;
         const auto randY = (((randVal >> 4) & 0xFU) - 7) * 32;
         const auto randPos = World::Pos2(pos.x + randX, pos.y + randY);
-        if (!validCoords(randPos))
+        if (!World::TileManager::validCoords(randPos))
         {
             return std::nullopt;
         }

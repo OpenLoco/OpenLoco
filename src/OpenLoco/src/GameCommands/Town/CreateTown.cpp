@@ -1,22 +1,21 @@
 #include "GameCommands/Town/CreateTown.h"
-#include "Audio/Audio.h"
 #include "Date.h"
-#include "Economy/Expenditures.h"
 #include "GameCommands/GameCommands.h"
 #include "GameState.h"
 #include "Localisation/StringIds.h"
 #include "Localisation/StringManager.h"
 #include "Map/SurfaceElement.h"
-#include "Map/TileElement.h"
 #include "Map/TileManager.h"
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Scenario/ScenarioOptions.h"
-#include "Ui/WindowManager.h"
-#include "ViewportManager.h"
-#include "World/IndustryManager.h"
-#include "World/StationManager.h"
+#include "World/Town.h"
 #include "World/TownManager.h"
+#include <algorithm>
+#include <cstdint>
 
 using namespace OpenLoco::World;
 
@@ -71,10 +70,14 @@ namespace OpenLoco::GameCommands
             for (auto attempts = 200; attempts > 0; attempts--)
             {
                 uint32_t rand = gameState.rng.randNext();
-                auto tilePos = TilePos2(((rand >> 16) * kMapColumns) >> 16, ((rand & 0xFFFF) * kMapRows) >> 16);
+                auto tilePos = TilePos2(((rand >> 16) * World::TileManager::getMapColumns()) >> 16, ((rand & 0xFFFF) * World::TileManager::getMapRows()) >> 16);
                 Pos2 attemptPos = toWorldSpace(tilePos);
 
-                if (attemptPos.x < 384 || attemptPos.y < 384 || attemptPos.x > 11904 || attemptPos.y > 11904)
+                // Keep the town away from the map edge by a margin of 12 tiles
+                constexpr coord_t kEdgeMargin = 12 * kTileSize;
+                if (attemptPos.x < kEdgeMargin || attemptPos.y < kEdgeMargin
+                    || attemptPos.x > World::TileManager::getMapWidth() - kEdgeMargin
+                    || attemptPos.y > World::TileManager::getMapHeight() - kEdgeMargin)
                 {
                     continue;
                 }

@@ -9,28 +9,41 @@
 #include "GameCommands/Track/CreateTrainStation.h"
 #include "GameCommands/Track/RemoveTrainStation.h"
 #include "GameState.h"
+#include "Graphics/Colour.h"
+#include "Graphics/DrawingContext.h"
+#include "Graphics/Gfx.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/TextRenderer.h"
 #include "Input.h"
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
 #include "Map/IndustryElement.h"
 #include "Map/MapSelection.h"
 #include "Map/RoadElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
 #include "Map/TileElementEntry.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
 #include "Objects/AirportObject.h"
 #include "Objects/CargoObject.h"
 #include "Objects/DockObject.h"
 #include "Objects/IndustryObject.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
 #include "Objects/RoadStationObject.h"
 #include "Objects/TrackObject.h"
 #include "Objects/TrainStationObject.h"
+#include "OpenLoco/Audio/AudioChannel.h"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/Ui/Size.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "Scenario/ScenarioConstruction.h"
+#include "Types.hpp"
+#include "Ui.h"
 #include "Ui/Dropdown.h"
 #include "Ui/ToolManager.h"
 #include "Ui/ViewportInteraction.h"
@@ -38,10 +51,22 @@
 #include "Ui/Widgets/DropdownWidget.h"
 #include "Ui/Widgets/ImageButtonWidget.h"
 #include "Ui/Widgets/Wt3Widget.h"
+#include "Ui/Window.h"
+#include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Ui/Windows/Construction/Construction.h"
 #include "World/CompanyManager.h"
 #include "World/Industry.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
+#include "ZoomLevel.hpp"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cstdint>
+#include <iterator>
+#include <optional>
+#include <span>
 
 using namespace OpenLoco::World;
 using namespace OpenLoco::World::TileManager;
@@ -655,7 +680,7 @@ namespace OpenLoco::Ui::Windows::Construction::Station
         {
             for (checkPos.x = minPos.x; checkPos.x <= maxPos.x; ++checkPos.x)
             {
-                if (!validCoords(checkPos))
+                if (!World::TileManager::validCoords(checkPos))
                 {
                     continue;
                 }
@@ -731,7 +756,7 @@ namespace OpenLoco::Ui::Windows::Construction::Station
             for (const auto& offset : searchArea[side])
             {
                 const auto searchPos = offset + World::toTileSpace(pos);
-                if (!validCoords(searchPos))
+                if (!World::TileManager::validCoords(searchPos))
                 {
                     continue;
                 }

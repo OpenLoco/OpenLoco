@@ -1,5 +1,5 @@
 #include "Graphics/Colour.h"
-#include "Graphics/Gfx.h"
+#include "Graphics/DrawingContext.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
 #include "Graphics/TextRenderer.h"
@@ -14,6 +14,8 @@
 #include "Map/SignalElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
 #include "Map/TreeElement.h"
@@ -32,6 +34,14 @@
 #include "Objects/TrainStationObject.h"
 #include "Objects/TreeObject.h"
 #include "Objects/WallObject.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/Ui/Size.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Utility/LookupTable.hpp"
+#include "Types.hpp"
+#include "Ui.h"
+#include "Ui/ScrollFlags.hpp"
 #include "Ui/ToolManager.h"
 #include "Ui/ViewportInteraction.h"
 #include "Ui/Widget.h"
@@ -43,12 +53,16 @@
 #include "Ui/Widgets/ScrollViewWidget.h"
 #include "Ui/Widgets/StepperWidget.h"
 #include "Ui/Widgets/TableHeaderWidget.h"
+#include "Ui/Window.h"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "World/CompanyManager.h"
 #include "World/Industry.h"
 #include "World/Station.h"
-
-#include <OpenLoco/Utility/LookupTable.hpp>
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <iterator>
 #include <map>
 
 using namespace OpenLoco::World;
@@ -513,22 +527,22 @@ namespace OpenLoco::Ui::Windows::TileInspector
         switch (id)
         {
             case Widx::kXPosDecrease:
-                _currentPosition.x = std::clamp<coord_t>(_currentPosition.x - 1, 1, World::kMapColumns);
+                _currentPosition.x = std::clamp<coord_t>(_currentPosition.x - 1, 1, World::TileManager::getMapColumns() - 1);
                 self.invalidate();
                 break;
 
             case Widx::kXPosIncrease:
-                _currentPosition.x = std::clamp<coord_t>(_currentPosition.x + 1, 1, World::kMapColumns);
+                _currentPosition.x = std::clamp<coord_t>(_currentPosition.x + 1, 1, World::TileManager::getMapColumns() - 1);
                 self.invalidate();
                 break;
 
             case Widx::kYPosDecrease:
-                _currentPosition.y = std::clamp<coord_t>(_currentPosition.y - 1, 1, World::kMapRows);
+                _currentPosition.y = std::clamp<coord_t>(_currentPosition.y - 1, 1, World::TileManager::getMapRows() - 1);
                 self.invalidate();
                 break;
 
             case Widx::kYPosIncrease:
-                _currentPosition.y = std::clamp<coord_t>(_currentPosition.y + 1, 1, World::kMapRows);
+                _currentPosition.y = std::clamp<coord_t>(_currentPosition.y + 1, 1, World::TileManager::getMapRows() - 1);
                 self.invalidate();
                 break;
         }

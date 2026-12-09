@@ -1,4 +1,6 @@
 #include "Effects/ExhaustEffect.h"
+#include "Effects/Effect.h"
+#include "Entities/Entity.h"
 #include "Entities/EntityManager.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
@@ -7,6 +9,9 @@
 #include "Objects/ObjectManager.h"
 #include "Objects/SteamObject.h"
 #include "Objects/TrainStationObject.h"
+#include "OpenLoco/Engine/World.hpp"
+#include <cstdint>
+#include <limits>
 
 namespace OpenLoco
 {
@@ -119,7 +124,7 @@ namespace OpenLoco
     // 0x0044080C
     Exhaust* Exhaust::create(World::Pos3 loc, uint8_t type)
     {
-        if (!World::validCoords(loc))
+        if (!World::TileManager::validCoords(loc))
         {
             return nullptr;
         }

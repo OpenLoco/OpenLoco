@@ -1,22 +1,37 @@
 #include "GameCommands/Airports/CreateAirport.h"
+#include "Economy/Currency.h"
 #include "Economy/Economy.h"
+#include "Economy/Expenditures.h"
+#include "GameCommands/GameCommands.h"
 #include "Localisation/StringIds.h"
 #include "Map/AnimationManager.h"
-#include "Map/BuildingElement.h"
 #include "Map/QuarterTile.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
 #include "Map/TileClearance.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
-#include "Map/TreeElement.h"
 #include "Objects/AirportObject.h"
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Scenario/ScenarioOptions.h"
+#include "Types.hpp"
+#include "World/Company.h"
 #include "World/CompanyManager.h"
 #include "World/Industry.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
 #include "World/TownManager.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <iterator>
+#include <limits>
+#include <utility>
 
 namespace OpenLoco::GameCommands
 {
@@ -163,7 +178,7 @@ namespace OpenLoco::GameCommands
         for (auto& offset : buildingFootprint)
         {
             const auto tilePos = pos + World::toTileSpace(offset.pos);
-            if (!World::validCoords(tilePos))
+            if (!World::TileManager::validCoords(tilePos))
             {
                 setErrorText(StringIds::off_edge_of_map);
                 return kFailure;
