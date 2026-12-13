@@ -1287,7 +1287,7 @@ strings:
   1257: "{NEWLINE}{COLOUR WINDOW_2} 수송량: {COLOUR BLACK}{STRINGID}"
   1258: " + {STRINGID}"
   1259: " (경사로에 + {STRINGID})"
-  1260: " ({STRINGID}에서 {VELOCITY})"
+  1260: " ({VELOCITY}, {STRINGID})"
   1261: 또는 {STRINGID}
   1262: "{NEWLINE}{COLOUR WINDOW_2} 유지비: {COLOUR BLACK}{CURRENCY32}/월"
   1263: " (개조 가능)"
@@ -1846,9 +1846,9 @@ strings:
   1808: 항공기 경로
   1809: 선박 경로
   1810: ""
-  1811: "{STRINGID} 근처에서 {STRINGID} 건설 중"
-  1812: "{STRINGID} 근처에서 {STRINGID} 건설 중"
-  1813: "{STRINGID} 근처에서 {STRINGID} 건설 중"
+  1811: "{STRINGID}(이)가 {STRINGID} 근처에서 건설 중"
+  1812: "{STRINGID}(이)가 {STRINGID} 근처에서 건설 중"
+  1813: "{STRINGID}(이)가 {STRINGID} 근처에서 건설 중"
   1814: "{STRINGID} 근처의 운송 서비스 확인 중"
   1815: "{STRINGID} 근처의 지형 조사 중"
   1816: "{COLOUR RED}파산!"
