@@ -8,9 +8,10 @@ loco_add_library(Version INTERFACE
 )
 
 # Set compile definitions on the interface library
-target_compile_definitions(Version
-    INTERFACE
-        OPENLOCO_VERSION_TAG="${OPENLOCO_VERSION_TAG}"
-        OPENLOCO_BRANCH="${OPENLOCO_BRANCH}"
-        OPENLOCO_COMMIT_SHA1_SHORT="${OPENLOCO_COMMIT_SHA1_SHORT}"
-)
+target_compile_definitions(Version INTERFACE "OPENLOCO_VERSION_TAG=\"${OPENLOCO_VERSION_TAG}\"")
+foreach(variable_name OPENLOCO_BRANCH OPENLOCO_COMMIT_SHA1_SHORT)
+    if (${variable_name})
+        target_compile_definitions(Version INTERFACE "${variable_name}=\"${${variable_name}}\"")
+    endif()
+endforeach()
+
