@@ -303,7 +303,7 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
     }
 
     // 0x004C04E0, 0x004C0A37
-    static void onUpdate(Window& self)
+    static void onTick(Window& self)
     {
         self.frameNo += 1;
         self.callPrepareDraw();
@@ -314,18 +314,18 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
         .onDropdown = onDropdown,
-        .onUpdate = onUpdate,
+        .onTick = onTick,
         .prepareDraw = prepareDraw,
         .draw = draw,
     };
 
     // 0x004BF823
-    Window* open()
+    Window& open()
     {
         Window* window = WindowManager::bringToFront(WindowType::musicJukebox);
         if (window != nullptr)
         {
-            return window;
+            return *window;
         }
 
         window = WindowManager::createWindowCentred(
@@ -353,6 +353,6 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         window->callPrepareDraw();
         window->initScrollWidgets();
 
-        return window;
+        return *window;
     }
 }

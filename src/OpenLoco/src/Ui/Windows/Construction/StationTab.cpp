@@ -198,9 +198,9 @@ namespace OpenLoco::Ui::Windows::Construction::Station
     }
 
     // 0x0049E437
-    static void onUpdate(Window& self)
+    static void onTick(Window& self)
     {
-        Common::onUpdate(&self, GhostVisibilityFlags::station);
+        Common::onTick(self, GhostVisibilityFlags::station);
     }
 
     // 0x0049FF4B
@@ -1129,7 +1129,7 @@ namespace OpenLoco::Ui::Windows::Construction::Station
     // 0x0049DD39
     static void prepareDraw(Window& self)
     {
-        Common::prepareDraw(&self);
+        Common::prepareDraw(self);
 
         self.widgets[widx::rotate].hidden = true;
 
@@ -1165,7 +1165,7 @@ namespace OpenLoco::Ui::Windows::Construction::Station
             self.widgets[widx::station].text = trainStationObject->name;
         }
 
-        Common::repositionTabs(&self);
+        Common::repositionTabs(self);
 
         // Following information is only calculated when a ghost has been placed
         if (!Common::hasGhostVisibilityFlag(GhostVisibilityFlags::station))
@@ -1360,7 +1360,7 @@ namespace OpenLoco::Ui::Windows::Construction::Station
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
         .onDropdown = onDropdown,
-        .onUpdate = onUpdate,
+        .onTick = onTick,
         .onToolUpdate = onToolUpdate,
         .onToolDown = onToolDown,
         .toolDrag = onToolDrag,

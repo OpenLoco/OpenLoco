@@ -80,14 +80,14 @@ namespace OpenLoco
     }
 
     // 0x00437FC5
-    void Company::updateDaily()
+    void Company::tickDaily()
     {
         updateOwnerEmotion();
         for (auto& emotionDuration : activeEmotions)
         {
             emotionDuration = Math::Bound::sub(emotionDuration, 1u);
         }
-        updateDailyLogic();
+        tickDailyLogic();
         observationTimeout = Math::Bound::sub(observationTimeout, 1u);
         if (jailStatus != 0)
         {
@@ -101,16 +101,16 @@ namespace OpenLoco
         }
         if (CompanyManager::isPlayerCompany(id()))
         {
-            updateDailyPlayer();
+            tickDailyPlayer();
         }
         if (CompanyManager::getControllingId() == id())
         {
-            updateDailyControllingPlayer();
+            tickDailyControllingPlayer();
         }
     }
 
     // 0x00438205
-    void Company::updateDailyLogic()
+    void Company::tickDailyLogic()
     {
         if (CompanyManager::isPlayerCompany(id()))
         {
@@ -149,7 +149,7 @@ namespace OpenLoco
     }
 
     // 0x004387D0
-    void Company::updateDailyPlayer()
+    void Company::tickDailyPlayer()
     {
         if (SceneManager::isEditorMode() || SceneManager::isTitleMode())
         {
@@ -474,7 +474,7 @@ namespace OpenLoco
     }
 
     // 0x004312D2
-    void updateYearly(Company& company)
+    void tickYearly(Company& company)
     {
         for (auto type = 0U; type < ExpenditureType::Count; ++type)
         {
@@ -493,7 +493,7 @@ namespace OpenLoco
     }
 
     // 0x00487FCC
-    void Company::updateQuarterly()
+    void Company::tickQuarterly()
     {
         for (auto& thought : aiThoughts)
         {
@@ -502,9 +502,9 @@ namespace OpenLoco
                 continue;
             }
 
-            thought.var_88 = std::min(0xFF, thought.var_88 + 1);
-            thought.var_84 = thought.var_80;
-            thought.var_80 = 0;
+            thought.thoughtAge = std::min(0xFF, thought.thoughtAge + 1);
+            thought.previousIncome = thought.income;
+            thought.income = 0;
             currency32_t totalRunCost = 0;
             for (auto i = 0; i < thought.numVehicles; ++i)
             {
@@ -514,17 +514,17 @@ namespace OpenLoco
                     totalRunCost += vehHead->calculateRunningCost();
                 }
             }
-            thought.var_7C = totalRunCost;
+            thought.totalRunningCost = totalRunCost;
         }
     }
 
-    void Company::updateDailyControllingPlayer()
+    void Company::tickDailyControllingPlayer()
     {
-        updateLoanAutorepay();
+        tickLoanAutorepay();
     }
 
     // 0x0042F220
-    void Company::updateMonthlyHeadquarters()
+    void Company::tickMonthlyHeadquarters()
     {
         setHeadquartersVariation(getHeadquarterPerformanceVariation());
     }
@@ -636,7 +636,7 @@ namespace OpenLoco
         GameCommands::setUpdatingCompanyId(prevUpdateCompany);
     }
 
-    void Company::updateMonthly1()
+    void Company::tickMonthly1()
     {
         std::rotate(std::begin(cargoUnitsDeliveredHistory), std::end(cargoUnitsDeliveredHistory) - 1, std::end(cargoUnitsDeliveredHistory));
         cargoUnitsDeliveredHistory[0] = cargoUnitsTotalDelivered;
@@ -772,7 +772,7 @@ namespace OpenLoco
         }
     }
 
-    void Company::updateLoanAutorepay()
+    void Company::tickLoanAutorepay()
     {
         if (currentLoan > 0 && cash > 0 && ((challengeFlags & CompanyFlags::autopayLoan) != CompanyFlags::none))
         {
@@ -904,12 +904,12 @@ namespace OpenLoco
         return std::min(performanceIndex / 200, 4);
     }
 
-    bool Company::hashTableContains(const Unk25C0HashTableEntry& entry) const
+    bool Company::hashTableContains(const TrackRoadHashTableEntry& entry) const
     {
         auto index = entry.calculateHash();
-        while (var_25C0[index].var_00 != 0xFFFF)
+        while (trackandRoadHashTable[index].posX != 0xFFFF)
         {
-            auto& rhsEntry = var_25C0[index];
+            auto& rhsEntry = trackandRoadHashTable[index];
             if (rhsEntry.getPosition() == entry.getPosition()
                 && rhsEntry.getDirection() == entry.getDirection()
                 && rhsEntry.getTrackRoadId() == entry.getTrackRoadId())
@@ -923,7 +923,7 @@ namespace OpenLoco
             }
 
             index++;
-            if (index >= std::size(var_25C0))
+            if (index >= std::size(trackandRoadHashTable))
             {
                 index = 0;
             }
@@ -931,28 +931,28 @@ namespace OpenLoco
         return false;
     }
 
-    bool Company::addHashTableEntry(const Unk25C0HashTableEntry& entry)
+    bool Company::addHashTableEntry(const TrackRoadHashTableEntry& entry)
     {
-        if (var_25C0_length >= 2048)
+        if (hashTableLength >= 2048)
         {
             return false; // Hash table is full
         }
         auto index = entry.calculateHash();
 
-        while (var_25C0[index].var_00 != 0xFFFF)
+        while (trackandRoadHashTable[index].posX != 0xFFFF)
         {
-            auto& rhsEntry = var_25C0[index];
-            rhsEntry.var_02 |= 1U << 0; // mark as hash collision
+            auto& rhsEntry = trackandRoadHashTable[index];
+            rhsEntry.posYAndFlags |= 1U << 0; // mark as hash collision
 
             index++;
-            if (index >= std::size(var_25C0))
+            if (index >= std::size(trackandRoadHashTable))
             {
                 index = 0;
             }
         }
 
-        var_25C0[index] = entry;
-        var_25C0_length++;
+        trackandRoadHashTable[index] = entry;
+        hashTableLength++;
         return true;
     }
 
@@ -1139,15 +1139,15 @@ namespace OpenLoco
         return applyBeTopProgressModifiers(progress, objective, *this);
     }
 
-    Company::Unk25C0HashTableEntry::Unk25C0HashTableEntry(World::Pos3 pos, uint8_t trackRoadId, uint8_t direction)
+    Company::TrackRoadHashTableEntry::TrackRoadHashTableEntry(World::Pos3 pos, uint8_t trackRoadId, uint8_t direction)
     {
-        var_00 = pos.x;
-        var_02 = pos.y;
-        var_04 = pos.z / World::kSmallZStep;
-        var_05 = (trackRoadId & 0x3F) | (direction << 6);
+        posX = pos.x;
+        posYAndFlags = pos.y;
+        posZ = pos.z / World::kSmallZStep;
+        trackRoadIdAndDirection = (trackRoadId & 0x3F) | (direction << 6);
     }
 
-    constexpr uint16_t Company::Unk25C0HashTableEntry::calculateHash() const
+    constexpr uint16_t Company::TrackRoadHashTableEntry::calculateHash() const
     {
         const auto direction = getDirection();
         const auto pos = getPosition();

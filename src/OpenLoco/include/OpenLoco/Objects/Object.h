@@ -78,7 +78,7 @@ namespace OpenLoco
 
         std::string_view getName() const
         {
-            return std::string_view(name, sizeof(name));
+            return { name, sizeof(name) };
         }
 
         constexpr SourceGame getSourceGame() const
@@ -108,6 +108,11 @@ namespace OpenLoco
         // correctly. Therefore those objects would not be packed by Locomotion. We change this behaviour by explicitly
         // checking objects against a list of vanilla objects instead. The original logic is left in the isCustom method.
         bool isVanilla() const;
+
+        constexpr bool isOpenLoco() const
+        {
+            return getSourceGame() == SourceGame::openLoco;
+        }
 
         bool operator==(const ObjectHeader& rhs) const
         {

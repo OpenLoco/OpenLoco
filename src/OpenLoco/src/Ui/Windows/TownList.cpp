@@ -192,7 +192,7 @@ namespace OpenLoco::Ui::Windows::TownList
             auto tr = Gfx::TextRenderer(drawingCtx);
 
             auto shade = Colours::getShade(self.getColour(WindowColour::secondary).c(), 3);
-            drawingCtx.clearSingle(shade);
+            drawingCtx.clear(shade);
 
             uint16_t yPos = 0;
             for (uint16_t i = 0; i < self.rowCount; i++)
@@ -430,7 +430,7 @@ namespace OpenLoco::Ui::Windows::TownList
         }
 
         // 0x0049A4A0
-        static void onUpdate(Window& self)
+        static void onTick(Window& self)
         {
             self.frameNo++;
 
@@ -484,7 +484,7 @@ namespace OpenLoco::Ui::Windows::TownList
 
         static constexpr WindowEventList kEvents = {
             .onMouseUp = onMouseUp,
-            .onUpdate = onUpdate,
+            .onTick = onTick,
             .onHandleInputBegin = listWindowOnHandleInputBegin,
             .onHandleInputEnd = listWindowOnHandleInputEnd,
             .getScrollSize = getScrollSize,
@@ -684,7 +684,7 @@ namespace OpenLoco::Ui::Windows::TownList
         }
 
         // 0x0049A7F2
-        static void onUpdate(Window& self)
+        static void onTick(Window& self)
         {
             self.frameNo++;
             self.callPrepareDraw();
@@ -803,7 +803,7 @@ namespace OpenLoco::Ui::Windows::TownList
             .onResize = onResize,
             .onMouseDown = onMouseDown,
             .onDropdown = onDropdown,
-            .onUpdate = onUpdate,
+            .onTick = onTick,
             .onToolUpdate = onToolUpdate,
             .onToolDown = onToolDown,
             .onToolAbort = onToolAbort,
@@ -942,7 +942,7 @@ namespace OpenLoco::Ui::Windows::TownList
         }
 
         // 0x0049AD51
-        static void onUpdate(Window& self)
+        static void onTick(Window& self)
         {
             if (!Input::hasFlag(Input::Flags::rightMousePressed))
             {
@@ -1229,7 +1229,7 @@ namespace OpenLoco::Ui::Windows::TownList
             const auto& rt = drawingCtx.currentRenderTarget();
 
             auto shade = Colours::getShade(self.getColour(WindowColour::secondary).c(), 3);
-            drawingCtx.clearSingle(shade);
+            drawingCtx.clear(shade);
 
             uint16_t xPos = 0;
             uint16_t yPos = 0;
@@ -1481,7 +1481,7 @@ namespace OpenLoco::Ui::Windows::TownList
             .onResize = onResize,
             .onMouseDown = onMouseDown,
             .onDropdown = onDropdown,
-            .onUpdate = onUpdate,
+            .onTick = onTick,
             .onHandleInputBegin = onHandleInputBegin,
             .onToolUpdate = onToolUpdate,
             .onToolDown = onToolDown,

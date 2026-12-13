@@ -162,7 +162,7 @@ namespace OpenLoco::CompanyManager
 
     FixedVector<Company, Limits::kMaxCompanies> companies()
     {
-        return FixedVector(rawCompanies());
+        return { rawCompanies() };
     }
 
     Company* get(CompanyId id)
@@ -247,22 +247,22 @@ namespace OpenLoco::CompanyManager
     }
 
     // 0x00437FB8
-    void updateDaily()
+    void tickDaily()
     {
         for (auto& company : companies())
         {
-            company.updateDaily();
+            company.tickDaily();
         }
     }
 
     // 0x0043037B
-    void updateMonthly1()
+    void tickMonthly1()
     {
         setCompetitorStartDelay(Math::Bound::sub(getCompetitorStartDelay(), 1U));
 
         for (auto& company : companies())
         {
-            company.updateMonthly1();
+            company.tickMonthly1();
         }
         Ui::WindowManager::invalidate(Ui::WindowType::company);
         Ui::WindowManager::invalidate(Ui::WindowType::companyList);
@@ -280,29 +280,29 @@ namespace OpenLoco::CompanyManager
     }
 
     // 0x0042F213
-    void updateMonthlyHeadquarters()
+    void tickMonthlyHeadquarters()
     {
         for (auto& company : companies())
         {
-            company.updateMonthlyHeadquarters();
+            company.tickMonthlyHeadquarters();
         }
     }
 
     // 0x00487FC1
-    void updateQuarterly()
+    void tickQuarterly()
     {
         for (auto& company : companies())
         {
-            company.updateQuarterly();
+            company.tickQuarterly();
         }
     }
 
     // 0x004312C7
-    void updateYearly()
+    void tickYearly()
     {
         for (auto& company : companies())
         {
-            updateYearly(company);
+            tickYearly(company);
         }
         WindowManager::invalidate(Ui::WindowType::company);
     }
@@ -569,8 +569,8 @@ namespace OpenLoco::CompanyManager
         auto* competitorObj = ObjectManager::get<CompetitorObject>(competitorId);
         company->competitorId = competitorId;
         company->challengeFlags = CompanyFlags::none;
-        company->var_49C = 0;
-        company->var_4A0 = 0;
+        company->cargoTypesDelivered = 0;
+        company->cargoTypesDelivered2 = 0;
         company->ownerEmotion = Emotion::neutral;
         company->name = StringIds::new_company;
         company->ownerName = StringIds::new_owner;
@@ -739,15 +739,15 @@ namespace OpenLoco::CompanyManager
         {
             company->expenditures[0][i] = 0;
         }
-        company->var_4A4 = AiThinkState::unk0;
-        company->var_4A6 = AiPlaceVehicleState::begin;
-        company->var_85F6 = 0;
+        company->aiThinkState = AiThinkState::unk0;
+        company->aiPlaceVehicleState = AiPlaceVehicleState::begin;
+        company->aiThinkTimer = 0;
         for (auto& thought : company->aiThoughts)
         {
             thought.type = AiThoughtType::null;
         }
         company->headquartersX = -1;
-        company->var_25BE = AiThoughtType::null;
+        company->aiSavedThoughtType = AiThoughtType::null;
         company->unlockedVehicles.reset();
         company->availableVehicles = 0;
         company->currentLoan = getInflationAdjustedStartingLoan();
@@ -1458,8 +1458,7 @@ namespace OpenLoco::CompanyManager
         StringManager::emptyUserString(company->name);
         company->name = StringIds::empty;
         StringManager::emptyUserString(company->ownerName);
-        // TODO: Change this when we want to diverge from vanilla
-        // company->ownerName = StringIds::empty;
+        company->ownerName = StringIds::empty;
 
         ObjectManager::unload(ObjectManager::getHeader(LoadedObjectHandle{ ObjectType::competitor, company->competitorId }));
         ObjectManager::reloadAll();

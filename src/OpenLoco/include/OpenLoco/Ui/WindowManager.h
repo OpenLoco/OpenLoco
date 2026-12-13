@@ -60,7 +60,6 @@ namespace OpenLoco::Ui::WindowManager
 
     void updateViewports();
     void tick();
-    void updateDaily();
     Window* getMainWindow();
     Viewport* getMainViewport();
     Window* find(WindowType type);
@@ -82,6 +81,7 @@ namespace OpenLoco::Ui::WindowManager
     Window* createWindow(WindowType type, Ui::Point origin, Ui::Size size, WindowFlags flags, const WindowEventList& events);
     Window* createWindowCentred(WindowType type, Ui::Size size, WindowFlags flags, const WindowEventList& events);
     Window* createWindow(WindowType type, Ui::Size size, WindowFlags flags, const WindowEventList& events);
+    void dispatchTickAll();
     void dispatchUpdateAll();
     void callHandleInputBeginEventOnAllWindows();
     void callHandleInputEndEventOnAllWindows();
@@ -137,7 +137,7 @@ namespace OpenLoco::Ui::Windows
         Window* openByVehicleId(EntityId vehicleId);
         Window* openByType(VehicleType vehicleType);
         Window* openByVehicleObjectId(uint16_t vehicleObjectId);
-        void sub_4B92A5(Ui::Window* window);
+        void sub_4B92A5(Ui::Window& window);
     }
 
     namespace Cheats
@@ -239,12 +239,12 @@ namespace OpenLoco::Ui::Windows
 
     namespace KeyboardShortcuts
     {
-        Window* open();
+        Window& open();
     }
 
     namespace LandscapeGeneration
     {
-        Window* open();
+        Window& open();
     }
 
     namespace Main
@@ -282,19 +282,19 @@ namespace OpenLoco::Ui::Windows
 
     namespace MusicJukebox
     {
-        Window* open();
+        Window& open();
     }
 
     namespace MusicSelection
     {
-        Window* open();
+        Window& open();
     }
 
     namespace NetworkStatus
     {
         using CloseCallback = std::function<void()>;
 
-        Window* open(std::string_view text, CloseCallback cbClose);
+        Window& open(std::string_view text, CloseCallback cbClose);
         void setText(std::string_view text);
         void setText(std::string_view text, CloseCallback cbClose);
         void close();
@@ -400,7 +400,7 @@ namespace OpenLoco::Ui::Windows
 
     namespace TextInput
     {
-        void openTextInput(Ui::Window* w, StringId title, StringId message, StringId value, int callingWidget, FormatArgumentsView valueArgs, uint32_t inputSize = StringManager::kUserStringSize - 1);
+        void openTextInput(Window& w, StringId title, StringId message, StringId value, int callingWidget, FormatArgumentsView valueArgs, uint32_t inputSize = StringManager::kUserStringSize - 1);
         void sub_4CE6C9(WindowType type, WindowNumber_t number);
         void cancel();
         void sub_4CE6FF();

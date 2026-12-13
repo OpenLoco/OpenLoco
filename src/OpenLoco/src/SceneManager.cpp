@@ -1,5 +1,7 @@
 #include "SceneManager.h"
 #include "Audio/Audio.h"
+#include "Entities/EntityManager.h"
+#include "Entities/EntityTweener.h"
 #include "Logging.h"
 #include "S5/S5.h"
 #include "Scenes/BootScene.h"
@@ -132,6 +134,9 @@ namespace OpenLoco::SceneManager
 
         const auto load = *_pendingLoad;
         _pendingLoad.reset();
+
+        EntityManager::reset();
+        EntityTweener::reset();
 
         if (!S5::importSaveToGameState(load.path, load.flags))
         {

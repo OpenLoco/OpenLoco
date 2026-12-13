@@ -128,12 +128,12 @@ namespace OpenLoco::Ui::Windows::MusicSelection
     }
 
     // 0x004C1602
-    Window* open()
+    Window& open()
     {
         Window* window = WindowManager::bringToFront(WindowType::musicSelection, 0);
         if (window != nullptr)
         {
-            return window;
+            return *window;
         }
 
         window = WindowManager::createWindow(
@@ -159,7 +159,7 @@ namespace OpenLoco::Ui::Windows::MusicSelection
         uint16_t numTracksSelected = std::ranges::count(Config::get().audio.customJukebox, true);
         updateStatusBar(*window, numTracksSelected);
 
-        return window;
+        return *window;
     }
 
     static void onResize(Ui::Window& self)
@@ -203,7 +203,7 @@ namespace OpenLoco::Ui::Windows::MusicSelection
         auto tr = Gfx::TextRenderer(drawingCtx);
 
         auto shade = Colours::getShade(window.getColour(WindowColour::secondary).c(), 4);
-        drawingCtx.clearSingle(shade);
+        drawingCtx.clear(shade);
 
         const auto& config = Config::get().audio;
 
@@ -364,7 +364,7 @@ namespace OpenLoco::Ui::Windows::MusicSelection
     }
 
     // 0x004C17E3
-    static void onUpdate(Window& window)
+    static void onTick(Window& window)
     {
         auto jukeboxWindow = WindowManager::find(WindowType::musicJukebox);
         if (jukeboxWindow == nullptr)
@@ -385,7 +385,7 @@ namespace OpenLoco::Ui::Windows::MusicSelection
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onResize = onResize,
-        .onUpdate = onUpdate,
+        .onTick = onTick,
         .getScrollSize = getScrollSize,
         .scrollMouseDown = onScrollMouseDown,
         .scrollMouseOver = onScrollMouseOver,

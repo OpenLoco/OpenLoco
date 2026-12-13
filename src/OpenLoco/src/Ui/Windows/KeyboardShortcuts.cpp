@@ -78,21 +78,21 @@ namespace OpenLoco::Ui::Windows::KeyboardShortcuts
         _shortcutList.clear();
         for (auto& entry : ShortcutManager::getList())
         {
-            _shortcutList.push_back(entry.id);
+            _shortcutList.emplace_back(entry.id);
             if (std::find(kSeparatorPositions.begin(), kSeparatorPositions.end(), entry.id) != kSeparatorPositions.end())
             {
-                _shortcutList.push_back({});
+                _shortcutList.emplace_back();
             }
         }
     }
 
     // 0x004BE6C7
-    Window* open()
+    Window& open()
     {
         Window* window = WindowManager::bringToFront(WindowType::keyboardShortcuts, 0);
         if (window != nullptr)
         {
-            return window;
+            return *window;
         }
 
         // 0x004BF833 (create_options_window)
@@ -111,7 +111,7 @@ namespace OpenLoco::Ui::Windows::KeyboardShortcuts
 
         window->setSizeBounds(kWindowSize, kMaxWindowSize);
 
-        return window;
+        return *window;
     }
 
     // 0x004BE726
@@ -182,7 +182,7 @@ namespace OpenLoco::Ui::Windows::KeyboardShortcuts
 
         auto bgColour = self.getColour(WindowColour::secondary).c();
         auto shade = Colours::getShade(bgColour, 4);
-        drawingCtx.clearSingle(shade);
+        drawingCtx.clear(shade);
 
         auto width = self.widgets[widx::list].width();
         auto yPos = 0;

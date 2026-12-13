@@ -48,7 +48,7 @@ namespace OpenLoco::Ui::Windows::Construction
 
         if (window != nullptr)
         {
-            Common::setDisabledWidgets(window);
+            Common::setDisabledWidgets(*window);
         }
 
         window = WindowManager::find(WindowType::construction);
@@ -66,10 +66,10 @@ namespace OpenLoco::Ui::Windows::Construction
 
         if (window != nullptr)
         {
-            Common::setDisabledWidgets(window);
+            Common::setDisabledWidgets(*window);
         }
-
         Construction::activateSelectedConstructionWidgets();
+
         window = WindowManager::find(WindowType::construction);
 
         if (window != nullptr)
@@ -342,12 +342,14 @@ namespace OpenLoco::Ui::Windows::Construction
 
         cState.lastSelectedMods = copyElement->mods();
         cState.byte_113603A = 0;
+
         auto* window = WindowManager::find(WindowType::construction);
 
         if (window != nullptr)
         {
-            Common::setDisabledWidgets(window);
+            Common::setDisabledWidgets(*window);
         }
+        Construction::activateSelectedConstructionWidgets();
 
         return window;
     }
@@ -443,8 +445,9 @@ namespace OpenLoco::Ui::Windows::Construction
 
         if (window != nullptr)
         {
-            Common::setDisabledWidgets(window);
+            Common::setDisabledWidgets(*window);
         }
+        Construction::activateSelectedConstructionWidgets();
 
         return window;
     }
@@ -767,11 +770,11 @@ namespace OpenLoco::Ui::Windows::Construction
         };
         // clang-format on
 
-        void prepareDraw(Window* self)
+        void prepareDraw(Window& self)
         {
             // Activate the current tab
-            self->activatedWidgets &= ~((1ULL << tab_construction) | (1ULL << tab_overhead) | (1ULL << tab_signal) | (1ULL << tab_station));
-            self->activatedWidgets |= (1ULL << Common::tabInformationByTabOffset[self->currentTab].widgetIndex);
+            self.activatedWidgets &= ~((1ULL << tab_construction) | (1ULL << tab_overhead) | (1ULL << tab_signal) | (1ULL << tab_station));
+            self.activatedWidgets |= (1ULL << Common::tabInformationByTabOffset[self.currentTab].widgetIndex);
         }
 
         // 0x004A0EF4
@@ -785,7 +788,7 @@ namespace OpenLoco::Ui::Windows::Construction
             self.activatedWidgets = 0;
             self.setWidgets(tabInfo.widgets);
 
-            setDisabledWidgets(&self);
+            setDisabledWidgets(self);
             self.callPrepareDraw();
             const auto size = Ui::Size{ self.widgets[widx::frame].right + 1, self.widgets[widx::frame].bottom + 1 };
             self.setSizeFixed(size);
@@ -907,7 +910,7 @@ namespace OpenLoco::Ui::Windows::Construction
             self.setWidgets(tabInfo.widgets);
             self.holdableWidgets = 0;
 
-            setDisabledWidgets(&self);
+            setDisabledWidgets(self);
 
             // TODO: REMOVE WHEN REWORKING TUTORIALS (and tutorial.h include above)
             if (widgetIndex == widx::tab_signal && OpenLoco::Tutorial::state() != OpenLoco::Tutorial::State::none)
@@ -1190,23 +1193,23 @@ namespace OpenLoco::Ui::Windows::Construction
         }
 
         // 0x004A09DE
-        void repositionTabs(Window* self)
+        void repositionTabs(Window& self)
         {
-            int16_t xPos = self->widgets[widx::tab_construction].left;
-            const int16_t tabWidth = self->widgets[widx::tab_construction].right - xPos;
+            int16_t xPos = self.widgets[widx::tab_construction].left;
+            const int16_t tabWidth = self.widgets[widx::tab_construction].right - xPos;
 
             for (uint8_t i = widx::tab_construction; i <= widx::tab_overhead; i++)
             {
-                if (self->isDisabled(i))
+                if (self.isDisabled(i))
                 {
-                    self->widgets[i].hidden = true;
+                    self.widgets[i].hidden = true;
                     continue;
                 }
 
-                self->widgets[i].hidden = false;
-                self->widgets[i].left = xPos;
-                self->widgets[i].right = xPos + tabWidth;
-                xPos = self->widgets[i].right + 1;
+                self.widgets[i].hidden = false;
+                self.widgets[i].left = xPos;
+                self.widgets[i].right = xPos + tabWidth;
+                xPos = self.widgets[i].right + 1;
             }
         }
 
@@ -1223,13 +1226,13 @@ namespace OpenLoco::Ui::Windows::Construction
         }
 
         // 0x0049E437, 0x0049E76F, 0x0049ECD1
-        void onUpdate(Window* self, GhostVisibilityFlags flag)
+        void onTick(Window& self, GhostVisibilityFlags flag)
         {
-            self->frameNo++;
-            self->callPrepareDraw();
-            WindowManager::invalidateWidget(WindowType::construction, self->number, self->currentTab + Common::widx::tab_construction);
+            self.frameNo++;
+            self.callPrepareDraw();
+            WindowManager::invalidateWidget(WindowType::construction, self.number, self.currentTab + Common::widx::tab_construction);
 
-            if (ToolManager::isToolActive(WindowType::construction, self->number))
+            if (ToolManager::isToolActive(WindowType::construction, self.number))
             {
                 return;
             }
@@ -1288,7 +1291,7 @@ namespace OpenLoco::Ui::Windows::Construction
         }
 
         // 0x0049CE33
-        void setDisabledWidgets(Window* self)
+        void setDisabledWidgets(Window& self)
         {
             auto disabledWidgets = 0;
             if (SceneManager::isEditorMode())
@@ -1318,7 +1321,7 @@ namespace OpenLoco::Ui::Windows::Construction
                 disabledWidgets |= (1ULL << Common::widx::tab_station);
             }
 
-            self->disabledWidgets = disabledWidgets;
+            self.disabledWidgets = disabledWidgets;
         }
 
         // 0x004A0963
@@ -1334,7 +1337,7 @@ namespace OpenLoco::Ui::Windows::Construction
             window->currentTab = 0;
             window->activatedWidgets = 0;
 
-            setDisabledWidgets(window);
+            setDisabledWidgets(*window);
 
             window->initScrollWidgets();
             window->owner = CompanyManager::getControllingId();
@@ -1387,26 +1390,26 @@ namespace OpenLoco::Ui::Windows::Construction
 
             if (window != nullptr)
             {
-                setDisabledWidgets(window);
+                setDisabledWidgets(*window);
             }
             Construction::activateSelectedConstructionWidgets();
         }
 
-        void previousTab(Window* self)
+        void previousTab(Window& self)
         {
-            WidgetIndex_t prev = self->prevAvailableWidgetInRange(widx::tab_construction, widx::tab_overhead);
+            WidgetIndex_t prev = self.prevAvailableWidgetInRange(widx::tab_construction, widx::tab_overhead);
             if (prev != -1)
             {
-                self->callOnMouseUp(prev, self->widgets[prev].id);
+                self.callOnMouseUp(prev, self.widgets[prev].id);
             }
         }
 
-        void nextTab(Window* self)
+        void nextTab(Window& self)
         {
-            WidgetIndex_t next = self->nextAvailableWidgetInRange(widx::tab_construction, widx::tab_overhead);
+            WidgetIndex_t next = self.nextAvailableWidgetInRange(widx::tab_construction, widx::tab_overhead);
             if (next != -1)
             {
-                self->callOnMouseUp(next, self->widgets[next].id);
+                self.callOnMouseUp(next, self.widgets[next].id);
             }
         }
 

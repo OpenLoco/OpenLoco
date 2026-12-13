@@ -65,7 +65,7 @@ namespace OpenLoco::Ui::Windows::NewsWindow::Ticker
     }
 
     // 0x00429EEB
-    static void onUpdate(Window& self)
+    static void onTick(Window& self)
     {
         auto cursor = Input::getMouseLocation2();
         auto window = WindowManager::findAtAlt(cursor.x, cursor.y);
@@ -185,7 +185,7 @@ namespace OpenLoco::Ui::Windows::NewsWindow::Ticker
         }
 
         auto tr = Gfx::TextRenderer(drawingCtx);
-        drawingCtx.clearSingle(colour);
+        drawingCtx.clear(colour);
 
         char* newsString = news->messageString;
         auto buffer = StringManager::getBufferString(StringIds::buffer_2039);
@@ -240,7 +240,7 @@ namespace OpenLoco::Ui::Windows::NewsWindow::Ticker
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onResize = onResize,
-        .onUpdate = onUpdate,
+        .onTick = onTick,
         .draw = draw,
     };
 

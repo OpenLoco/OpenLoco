@@ -166,9 +166,9 @@ namespace OpenLoco::Ui::Windows::Construction::Signal
     }
 
     // 0x0049E76F
-    static void onUpdate(Window& self)
+    static void onTick(Window& self)
     {
-        Common::onUpdate(&self, GhostVisibilityFlags::signal);
+        Common::onTick(self, GhostVisibilityFlags::signal);
     }
 
     // 0x004A417A
@@ -346,7 +346,7 @@ namespace OpenLoco::Ui::Windows::Construction::Signal
     // 0x0049E499
     static void prepareDraw(Window& self)
     {
-        Common::prepareDraw(&self);
+        Common::prepareDraw(self);
 
         auto& cState = getConstructionState();
         auto trackObj = ObjectManager::get<TrackObject>(cState.trackType);
@@ -378,7 +378,7 @@ namespace OpenLoco::Ui::Windows::Construction::Signal
             args.push<uint16_t>(cState.signalPlacementStepSize); // can't push a single byte???
         }
 
-        Common::repositionTabs(&self);
+        Common::repositionTabs(self);
     }
 
     // 0x0049E501
@@ -448,7 +448,7 @@ namespace OpenLoco::Ui::Windows::Construction::Signal
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
         .onDropdown = onDropdown,
-        .onUpdate = onUpdate,
+        .onTick = onTick,
         .onToolUpdate = onToolUpdate,
         .toolUp = onToolUp,
         .prepareDraw = prepareDraw,

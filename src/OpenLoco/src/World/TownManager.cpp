@@ -105,7 +105,7 @@ namespace OpenLoco::TownManager
 
         // Town names are concatenated from six morpheme categories:
         // {CAT1}{CAT2}{CAT3}{CAT4}{CAT5}{CAT6}
-        // Seperators are defined in each of the category strings; either '-', ' ', or nothing.
+        // Separators are defined in each of the category strings; either '-', ' ', or nothing.
         // Categories can be completely empty, or can be skipped based on randomness.
         // e.g. "Fort " + "Apple " + "Green" for "Fort Apple Green"
 
@@ -429,7 +429,7 @@ namespace OpenLoco::TownManager
 
     FixedVector<Town, Limits::kMaxTowns> towns()
     {
-        return FixedVector(rawTowns());
+        return { rawTowns() };
     }
 
     Town* get(TownId id)
@@ -470,11 +470,11 @@ namespace OpenLoco::TownManager
     }
 
     // 0x0049748C
-    void updateMonthly()
+    void tickMonthly()
     {
         for (Town& currTown : towns())
         {
-            currTown.updateMonthly();
+            currTown.tickMonthly();
         }
 
         Ui::WindowManager::invalidate(Ui::WindowType::town);

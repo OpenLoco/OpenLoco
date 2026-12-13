@@ -92,7 +92,7 @@ namespace OpenLoco::EntityManager
         rawListCounts()[enumValue(EntityListType::nullMoney)] = Limits::kMaxMoneyEntities;
 
         resetSpatialIndex();
-        EntityTweener::get().reset();
+        EntityTweener::reset();
     }
 
     void freeUserStrings()
@@ -304,7 +304,7 @@ namespace OpenLoco::EntityManager
     {
         entity->invalidateSprite();
 
-        EntityTweener::get().removeEntity(entity);
+        EntityTweener::removeEntity(entity);
 
         auto list = enumValue(entity->id) < 19800 ? EntityListType::null : EntityListType::nullMoney;
         moveEntityToList(entity, list);

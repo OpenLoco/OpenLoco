@@ -434,7 +434,7 @@ namespace OpenLoco::Ui::Windows::StationList
         auto tr = Gfx::TextRenderer(drawingCtx);
 
         auto shade = Colours::getShade(window.getColour(WindowColour::secondary).c(), 4);
-        drawingCtx.clearSingle(shade);
+        drawingCtx.clear(shade);
 
         uint16_t yPos = 0;
         for (uint16_t i = 0; i < window.rowCount; i++)
@@ -724,7 +724,7 @@ namespace OpenLoco::Ui::Windows::StationList
     }
 
     // 0x0049193F
-    static void onUpdate(Window& window)
+    static void onTick(Window& window)
     {
         window.frameNo++;
 
@@ -752,7 +752,7 @@ namespace OpenLoco::Ui::Windows::StationList
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
         .onDropdown = onDropdown,
-        .onUpdate = onUpdate,
+        .onTick = onTick,
         .onHandleInputBegin = listWindowOnHandleInputBegin,
         .onHandleInputEnd = listWindowOnHandleInputEnd,
         .getScrollSize = getScrollSize,
