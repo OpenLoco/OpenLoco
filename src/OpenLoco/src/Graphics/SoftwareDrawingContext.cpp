@@ -669,6 +669,41 @@ namespace OpenLoco::Gfx
             drawImagePaletteSet(rt, ZoomLevel::full, pos, image.withPrimary(Colour::black), PaletteMap::View{ palette }, {});
         }
 
+        static void drawGlyph(const RenderTarget& rt, const Ui::Point& pos, const Glyph& glyph, PaletteIndex_t colour)
+        {
+            if (glyph.width <= 0 || glyph.height <= 0 || glyph.bitmap.empty())
+            {
+                return;
+            }
+
+            const int32_t dstLeft = pos.x + glyph.xOffset - rt.x;
+            const int32_t dstTop = pos.y + glyph.yOffset - rt.y;
+
+            const int32_t srcLeft = std::max<int32_t>(0, -dstLeft);
+            const int32_t srcTop = std::max<int32_t>(0, -dstTop);
+            const int32_t srcRight = std::min<int32_t>(glyph.width, rt.width - dstLeft);
+            const int32_t srcBottom = std::min<int32_t>(glyph.height, rt.height - dstTop);
+
+            if (srcLeft >= srcRight || srcTop >= srcBottom)
+            {
+                return;
+            }
+
+            const int32_t stride = rt.width + rt.pitch;
+            for (int32_t y = srcTop; y < srcBottom; ++y)
+            {
+                const auto* src = glyph.bitmap.data() + static_cast<size_t>(y) * static_cast<size_t>(glyph.width);
+                auto* dst = rt.bits + (dstTop + y) * stride + (dstLeft + srcLeft);
+                for (int32_t x = srcLeft; x < srcRight; ++x)
+                {
+                    if (src[x] != 0)
+                    {
+                        dst[x - srcLeft] = colour;
+                    }
+                }
+            }
+        }
+
         // 0x004474BA
         // ax: left
         // bx: right
@@ -1178,6 +1213,12 @@ namespace OpenLoco::Gfx
     {
         auto& rt = currentRenderTarget();
         return Impl::drawImagePaletteSet(rt, ZoomLevel::full, pos, image, palette, noiseImage);
+    }
+
+    void SoftwareDrawingContext::drawGlyph(const Ui::Point& pos, const Glyph& glyph, PaletteIndex_t colour)
+    {
+        auto& rt = currentRenderTarget();
+        return Impl::drawGlyph(rt, pos, glyph, colour);
     }
 
     void SoftwareDrawingContext::pushRenderTarget(const RenderTarget& rt)

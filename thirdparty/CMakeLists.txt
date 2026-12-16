@@ -33,6 +33,7 @@ if (${OPENLOCO_BUILD_TESTS})
 endif()
 
 find_package(SDL3 REQUIRED CONFIG)
+find_package(SDL3_ttf CONFIG REQUIRED)
 
 find_package(PNG REQUIRED)
 find_package(ZLIB REQUIRED) # Dependency of PNG not really required but vcpkg not mapping static png dependencies

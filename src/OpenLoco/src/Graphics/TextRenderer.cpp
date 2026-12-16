@@ -1,8 +1,10 @@
 #include "Graphics/TextRenderer.h"
 #include "Graphics/DrawingContext.h"
+#include "Graphics/FontManager.h"
 #include "Graphics/Gfx.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
+#include "Localisation/Conversion.h"
 #include "Localisation/Formatting.h"
 #include "Ui/WindowManager.h"
 
@@ -23,38 +25,82 @@ namespace OpenLoco::Gfx
         static uint16_t wrapStringTicker(Font font, char* buffer, uint16_t stringWidth, uint16_t numCharacters);
         static int16_t clipString(Font font, int16_t width, char* string);
 
+        static Font resolveFontStyle(Font font)
+        {
+            if (font == Font::m1 || font == Font::m2)
+            {
+                return Font::medium_bold;
+            }
+            return font;
+        }
+
+        static bool isCurrencyCharacter(uint8_t chr)
+        {
+            return chr == 0xA3;
+        }
+
+        static int16_t getCharacterAdvance(Font font, uint8_t chr)
+        {
+            const auto style = resolveFontStyle(font);
+            if (isCurrencyCharacter(chr))
+            {
+                return Gfx::getCharacterWidth(style, chr);
+            }
+            return FontManager::get().getActiveFont().getAdvance(style, Localisation::convertLocoToUnicode(chr));
+        }
+
+        static void drawCharacter(DrawingContext& ctx, const TextDrawingState& drawState, Ui::Point pos, uint8_t chr)
+        {
+            const auto style = resolveFontStyle(drawState.font);
+            if (isCurrencyCharacter(chr))
+            {
+                const auto chrImage = getImageForCharacter(style, chr);
+                // Use withPrimary to set imageId flag to use the correct palette code (Colour::black is not actually used)
+                ctx.drawImagePaletteSet(pos, chrImage.withPrimary(Colour::black), PaletteMap::View{ drawState.textColours }, {});
+                return;
+            }
+
+            const auto& glyph = FontManager::get().getActiveFont().getGlyph(style, Localisation::convertLocoToUnicode(chr));
+            const auto mainColour = drawState.textColours[PaletteIndex::textRemap0];
+            const auto outlineColour = drawState.textColours[PaletteIndex::textRemap1];
+            const auto shadowColour = drawState.textColours[PaletteIndex::textRemap2];
+
+            if ((drawState.fontFlags & TextDrawFlags::inset) != TextDrawFlags::none)
+            {
+                if (shadowColour != PaletteIndex::transparent)
+                {
+                    ctx.drawGlyph(pos + Ui::Point{ 1, 1 }, glyph, shadowColour);
+                }
+                ctx.drawGlyph(pos, glyph, mainColour);
+            }
+            else if ((drawState.fontFlags & TextDrawFlags::outline) != TextDrawFlags::none && outlineColour != PaletteIndex::transparent)
+            {
+                for (int8_t dy = -1; dy <= 1; ++dy)
+                {
+                    for (int8_t dx = -1; dx <= 1; ++dx)
+                    {
+                        if (dx != 0 || dy != 0)
+                        {
+                            ctx.drawGlyph(pos + Ui::Point{ dx, dy }, glyph, outlineColour);
+                        }
+                    }
+                }
+                ctx.drawGlyph(pos, glyph, mainColour);
+            }
+            else
+            {
+                ctx.drawGlyph(pos, glyph, mainColour);
+            }
+        }
+
         static uint16_t getLineHeight(Font font)
         {
-            if (font == Font::medium_normal || font == Font::medium_bold)
-            {
-                return 10;
-            }
-            else if (font == Font::small)
-            {
-                return 6;
-            }
-            else if (font == Font::large)
-            {
-                return 18;
-            }
-            return 0;
+            return FontManager::get().getActiveFont().getLineHeight(resolveFontStyle(font));
         }
 
         static uint16_t getSmallerLineHeight(Font font)
         {
-            if (font == Font::medium_normal || font == Font::medium_bold)
-            {
-                return 5;
-            }
-            else if (font == Font::small)
-            {
-                return 3;
-            }
-            else if (font == Font::large)
-            {
-                return 9;
-            }
-            return 0;
+            return FontManager::get().getActiveFont().getSmallerLineHeight(resolveFontStyle(font));
         }
 
         static void setTextColours(TextDrawingState& drawState, PaletteIndex_t pal1, PaletteIndex_t pal2, PaletteIndex_t pal3)
@@ -268,10 +314,8 @@ namespace OpenLoco::Gfx
                             // When off-screen in the y dimension there is no requirement to keep pos.x correct
                             if (chr >= 32)
                             {
-                                const auto chrImage = getImageForCharacter(drawState.font, chr);
-                                // Use withPrimary to set imageId flag to use the correct palette code (Colour::black is not actually used)
-                                ctx.drawImagePaletteSet(pos, chrImage.withPrimary(Colour::black), PaletteMap::View{ drawState.textColours }, {});
-                                pos.x += Gfx::getCharacterWidth(drawState.font, chr);
+                                drawCharacter(ctx, drawState, pos, chr);
+                                pos.x += getCharacterAdvance(drawState.font, chr);
                             }
                             else
                             {
@@ -994,17 +1038,15 @@ namespace OpenLoco::Gfx
                         {
                             if (pos.x + 26 < rt.x)
                             {
-                                pos.x += Gfx::getCharacterWidth(drawState.font, chr);
+                                pos.x += getCharacterAdvance(drawState.font, chr);
                                 yOffsets++;
                             }
                             else
                             {
                                 if (chr >= 32)
                                 {
-                                    // Use withPrimary to set imageId flag to use the correct palette code (Colour::black is not actually used)
-                                    const auto chrImage = getImageForCharacter(drawState.font, chr);
-                                    ctx.drawImagePaletteSet(pos + Ui::Point(0, *yOffsets), chrImage.withPrimary(Colour::black), PaletteMap::View{ drawState.textColours }, {});
-                                    pos.x += Gfx::getCharacterWidth(drawState.font, chr);
+                                    drawCharacter(ctx, drawState, pos + Ui::Point(0, *yOffsets), chr);
+                                    pos.x += getCharacterAdvance(drawState.font, chr);
                                     yOffsets++;
                                 }
                                 else
@@ -1222,10 +1264,8 @@ namespace OpenLoco::Gfx
                             // When off-screen in the y dimension there is no requirement to keep pos.x correct
                             if (chr >= 32)
                             {
-                                // Use withPrimary to set imageId flag to use the correct palette code (Colour::black is not actually used)
-                                const auto chrImage = getImageForCharacter(drawState.font, chr);
-                                ctx.drawImagePaletteSet(pos, chrImage.withPrimary(Colour::black), PaletteMap::View{ drawState.textColours }, {});
-                                pos.x += Gfx::getCharacterWidth(drawState.font, chr);
+                                drawCharacter(ctx, drawState, pos, chr);
+                                pos.x += getCharacterAdvance(drawState.font, chr);
                             }
                             else
                             {
@@ -1376,7 +1416,7 @@ namespace OpenLoco::Gfx
                             wordStart = ptr;
                             lastWordLineWith = lineWidth;
                         }
-                        lineWidth += Gfx::getCharacterWidth(font, static_cast<uint8_t>(*ptr));
+                        lineWidth += getCharacterAdvance(font, static_cast<uint8_t>(*ptr));
                     }
                 }
                 if (lineWidth >= stringWidth || *ptr == '\0')
@@ -1503,7 +1543,7 @@ namespace OpenLoco::Gfx
                         }
 
                         charNum--;
-                        lineWidth += Gfx::getCharacterWidth(font, static_cast<uint8_t>(*ptr));
+                        lineWidth += getCharacterAdvance(font, static_cast<uint8_t>(*ptr));
                     }
                 }
                 if (lineWidth >= stringWidth || *ptr == '\0')
@@ -1649,7 +1689,7 @@ namespace OpenLoco::Gfx
 
                 if (chr >= 32)
                 {
-                    width += Gfx::getCharacterWidth(font, chr);
+                    width += getCharacterAdvance(font, chr);
                     continue;
                 }
 
@@ -1786,7 +1826,7 @@ namespace OpenLoco::Gfx
                 }
                 else
                 {
-                    lineWidth += Gfx::getCharacterWidth(font, chr);
+                    lineWidth += getCharacterAdvance(font, chr);
                 }
             }
             return std::make_tuple(lineWidth, ptr, font);
@@ -1827,7 +1867,7 @@ namespace OpenLoco::Gfx
 
                 if (chr >= 32)
                 {
-                    width += Gfx::getCharacterWidth(font, chr);
+                    width += getCharacterAdvance(font, chr);
                     continue;
                 }
 

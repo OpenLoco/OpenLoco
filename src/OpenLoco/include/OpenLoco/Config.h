@@ -161,6 +161,7 @@ namespace OpenLoco::Config
         float scaleFactor = 1.0f;
         bool showFPS = false;
         bool uncapFPS = false;
+        std::string font = "Construction";
 
         int32_t constructionMarker;
         bool gridlinesOnLandscape = false;
