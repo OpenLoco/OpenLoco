@@ -243,6 +243,8 @@ namespace OpenLoco::Gfx
         refreshAvailableFonts();
 
         _fontScale = std::clamp(Config::get().fontScale, kMinFontScale, kMaxFontScale);
+        _fontOffset.x = std::clamp(Config::get().fontOffsetX, kMinFontOffset, kMaxFontOffset);
+        _fontOffset.y = std::clamp(Config::get().fontOffsetY, kMinFontOffset, kMaxFontOffset);
 
         const auto& configuredFont = Config::get().font;
         if (!configuredFont.empty() && setActiveFont(configuredFont))
@@ -495,6 +497,21 @@ namespace OpenLoco::Gfx
     {
         ensureInitialized();
         return _fontScale;
+    }
+
+    void FontManager::setFontOffset(int32_t x, int32_t y)
+    {
+        std::lock_guard<std::recursive_mutex> lock(_mutex);
+        ensureInitialized();
+
+        _fontOffset.x = std::clamp(x, kMinFontOffset, kMaxFontOffset);
+        _fontOffset.y = std::clamp(y, kMinFontOffset, kMaxFontOffset);
+    }
+
+    FontOffset FontManager::getFontOffset() const
+    {
+        ensureInitialized();
+        return _fontOffset;
     }
 
     void FontManager::reloadActiveFont()

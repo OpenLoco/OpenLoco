@@ -2540,3 +2540,6 @@ strings:
   2485: "{COLOUR WINDOW_2}Font size:"
   2486: "{SMALLFONT}{COLOUR BLACK}Scale the size of all text."
   2487: "{COLOUR BLACK}{INT32_2DP}x"
+  2488: "{COLOUR WINDOW_2}Font X offset:"
+  2489: "{COLOUR WINDOW_2}Font Y offset:"
+  2490: "{SMALLFONT}{COLOUR BLACK}Adjust the position of rendered text."

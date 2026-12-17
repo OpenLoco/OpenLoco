@@ -97,13 +97,16 @@ namespace OpenLoco::Gfx
             const auto outlineColour = drawState.textColours[PaletteIndex::textRemap1];
             const auto shadowColour = drawState.textColours[PaletteIndex::textRemap2];
 
+            const auto offset = FontManager::get().getFontOffset();
+            const auto glyphPos = pos + Ui::Point{ offset.x, offset.y };
+
             if ((drawState.fontFlags & TextDrawFlags::inset) != TextDrawFlags::none)
             {
                 if (shadowColour != PaletteIndex::transparent)
                 {
-                    ctx.drawGlyph(pos + Ui::Point{ 1, 1 }, glyph, shadowColour);
+                    ctx.drawGlyph(glyphPos + Ui::Point{ 1, 1 }, glyph, shadowColour);
                 }
-                ctx.drawGlyph(pos, glyph, mainColour);
+                ctx.drawGlyph(glyphPos, glyph, mainColour);
             }
             else if ((drawState.fontFlags & TextDrawFlags::outline) != TextDrawFlags::none && outlineColour != PaletteIndex::transparent)
             {
@@ -113,15 +116,15 @@ namespace OpenLoco::Gfx
                     {
                         if (dx != 0 || dy != 0)
                         {
-                            ctx.drawGlyph(pos + Ui::Point{ dx, dy }, glyph, outlineColour);
+                            ctx.drawGlyph(glyphPos + Ui::Point{ dx, dy }, glyph, outlineColour);
                         }
                     }
                 }
-                ctx.drawGlyph(pos, glyph, mainColour);
+                ctx.drawGlyph(glyphPos, glyph, mainColour);
             }
             else
             {
-                ctx.drawGlyph(pos, glyph, mainColour);
+                ctx.drawGlyph(glyphPos, glyph, mainColour);
             }
         }
 

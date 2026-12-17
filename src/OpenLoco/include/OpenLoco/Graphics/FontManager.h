@@ -18,12 +18,20 @@ namespace OpenLoco::Gfx
         bool isBundledFamily = false;
     };
 
+    struct FontOffset
+    {
+        int32_t x = 0;
+        int32_t y = 0;
+    };
+
     class FontManager
     {
     public:
         static constexpr const char* kDefaultFontFileName = "Construction";
         static constexpr float kMinFontScale = 0.5f;
         static constexpr float kMaxFontScale = 1.5f;
+        static constexpr int32_t kMinFontOffset = -20;
+        static constexpr int32_t kMaxFontOffset = 20;
 
         static FontManager& get();
 
@@ -39,6 +47,9 @@ namespace OpenLoco::Gfx
 
         void setFontScale(float scale);
         float getFontScale() const;
+
+        void setFontOffset(int32_t x, int32_t y);
+        FontOffset getFontOffset() const;
 
         std::shared_ptr<const FontFace> getActiveFont() const;
         std::string getActiveFontFileName() const;
@@ -61,5 +72,6 @@ namespace OpenLoco::Gfx
         mutable std::string _activeFileName;
         mutable std::string _activeDisplayName;
         float _fontScale = 1.0f;
+        FontOffset _fontOffset;
     };
 }

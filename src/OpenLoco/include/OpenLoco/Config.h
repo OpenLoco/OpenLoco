@@ -163,6 +163,8 @@ namespace OpenLoco::Config
         bool uncapFPS = false;
         std::string font = "Construction";
         float fontScale = 1.0f;
+        int32_t fontOffsetX = 0;
+        int32_t fontOffsetY = 0;
 
         int32_t constructionMarker;
         bool gridlinesOnLandscape = false;

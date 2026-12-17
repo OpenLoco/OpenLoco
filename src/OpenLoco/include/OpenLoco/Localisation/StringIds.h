@@ -2197,6 +2197,9 @@ namespace OpenLoco::StringIds
     constexpr StringId options_font_size = 2485;
     constexpr StringId options_font_size_tip = 2486;
     constexpr StringId options_font_size_value = 2487;
+    constexpr StringId options_font_offset_x = 2488;
+    constexpr StringId options_font_offset_y = 2489;
+    constexpr StringId options_font_offset_tip = 2490;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

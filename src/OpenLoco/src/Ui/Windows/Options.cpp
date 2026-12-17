@@ -635,7 +635,7 @@ namespace OpenLoco::Ui::Windows::Options
 
     namespace Rendering
     {
-        static constexpr Ui::Size kWindowSize = { 400, 278 };
+        static constexpr Ui::Size kWindowSize = { 400, 298 };
 
         enum widx
         {
@@ -661,6 +661,14 @@ namespace OpenLoco::Ui::Windows::Options
             font_size_label,
             font_size,
             font_size_value,
+            font_offset_x_label,
+            font_offset_x,
+            font_offset_x_down_btn,
+            font_offset_x_up_btn,
+            font_offset_y_label,
+            font_offset_y,
+            font_offset_y_down_btn,
+            font_offset_y_up_btn,
 
             frame_user_interface,
             window_frame_style_label,
@@ -683,6 +691,12 @@ namespace OpenLoco::Ui::Windows::Options
             constexpr WidgetId kFont{ "font" };
             constexpr WidgetId kFontBtn{ "font_btn" };
             constexpr WidgetId kFontSize{ "font_size" };
+            constexpr WidgetId kFontOffsetX{ "font_offset_x" };
+            constexpr WidgetId kFontOffsetXDownBtn{ "font_offset_x_down_btn" };
+            constexpr WidgetId kFontOffsetXUpBtn{ "font_offset_x_up_btn" };
+            constexpr WidgetId kFontOffsetY{ "font_offset_y" };
+            constexpr WidgetId kFontOffsetYDownBtn{ "font_offset_y_down_btn" };
+            constexpr WidgetId kFontOffsetYUpBtn{ "font_offset_y_up_btn" };
             constexpr WidgetId kWindowFrameStyle{ "window_frame_style" };
             constexpr WidgetId kWindowFrameStyleBtn{ "window_frame_style_btn" };
         }
@@ -707,16 +721,20 @@ namespace OpenLoco::Ui::Windows::Options
             Widgets::Checkbox(Widx::kCashPopupRendering, { 10, 142 }, { 346, 12 }, WindowColour::secondary, StringIds::cash_popup_rendering, StringIds::tooltip_cash_popup_rendering),
             Widgets::Checkbox(Widx::kShowCompanyAiPlanning, { 10, 158 }, { 346, 12 }, WindowColour::secondary, StringIds::show_company_ai_planning, StringIds::show_company_ai_planning_tip),
 
-            Widgets::GroupBox({ 4, 180 }, { 392, 56 }, WindowColour::secondary, StringIds::frame_font),
+            Widgets::GroupBox({ 4, 180 }, { 392, 78 }, WindowColour::secondary, StringIds::frame_font),
             Widgets::Label({ 10, 195 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font),
             Widgets::dropdownWidgets(Widx::kFont, Widx::kFontBtn, { 235, 194 }, { 154, 12 }, WindowColour::secondary, StringIds::stringptr, StringIds::options_font_tip),
             Widgets::Label({ 10, 211 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_size),
             Widgets::Slider(Widx::kFontSize, { 235, 208 }, { kFontSizeSliderWidth, 24 }, WindowColour::secondary, Widget::kContentNull, StringIds::options_font_size_tip),
             Widgets::Label({ 340, 211 }, { 49, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_size_value),
+            Widgets::Label({ 10, 227 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_offset_x),
+            Widgets::stepperWidgets(Widx::kFontOffsetX, Widx::kFontOffsetXDownBtn, Widx::kFontOffsetXUpBtn, { 235, 226 }, { 154, 12 }, WindowColour::secondary, StringIds::int_32, StringIds::options_font_offset_tip),
+            Widgets::Label({ 10, 243 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_offset_y),
+            Widgets::stepperWidgets(Widx::kFontOffsetY, Widx::kFontOffsetYDownBtn, Widx::kFontOffsetYUpBtn, { 235, 242 }, { 154, 12 }, WindowColour::secondary, StringIds::int_32, StringIds::options_font_offset_tip),
 
-            Widgets::GroupBox({ 4, 240 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
-            Widgets::Label({ 10, 255 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
-            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 254 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
+            Widgets::GroupBox({ 4, 262 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
+            Widgets::Label({ 10, 277 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
+            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 276 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
 
         );
 
@@ -950,6 +968,26 @@ namespace OpenLoco::Ui::Windows::Options
             Gfx::invalidateScreen();
         }
 
+        static void changeFontOffset(Window& self, int32_t deltaX, int32_t deltaY)
+        {
+            auto& cfg = Config::get();
+            const auto offset = Gfx::FontManager::get().getFontOffset();
+            const auto newX = std::clamp(offset.x + deltaX, Gfx::FontManager::kMinFontOffset, Gfx::FontManager::kMaxFontOffset);
+            const auto newY = std::clamp(offset.y + deltaY, Gfx::FontManager::kMinFontOffset, Gfx::FontManager::kMaxFontOffset);
+            if (newX == offset.x && newY == offset.y)
+            {
+                return;
+            }
+
+            Gfx::FontManager::get().setFontOffset(newX, newY);
+            cfg.fontOffsetX = newX;
+            cfg.fontOffsetY = newY;
+            Config::write();
+
+            self.invalidate();
+            Gfx::invalidateScreen();
+        }
+
         static void windowFrameStyleMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
         {
             auto& dropdown = self.widgets[widx::window_frame_style];
@@ -998,6 +1036,18 @@ namespace OpenLoco::Ui::Windows::Options
                     break;
                 case Widx::kFontSize:
                     fontSizeSliderMouseDown(self, wi);
+                    break;
+                case Widx::kFontOffsetXDownBtn:
+                    changeFontOffset(self, -1, 0);
+                    break;
+                case Widx::kFontOffsetXUpBtn:
+                    changeFontOffset(self, 1, 0);
+                    break;
+                case Widx::kFontOffsetYDownBtn:
+                    changeFontOffset(self, 0, -1);
+                    break;
+                case Widx::kFontOffsetYUpBtn:
+                    changeFontOffset(self, 0, 1);
                     break;
                 case Widx::kWindowFrameStyleBtn:
                     windowFrameStyleMouseDown(self, wi);
@@ -1087,6 +1137,14 @@ namespace OpenLoco::Ui::Windows::Options
 
                 auto args = FormatArguments(self.widgets[widx::font_size_value].textArgs);
                 args.push<int32_t>(static_cast<int32_t>(scale * 100.0f));
+            }
+
+            {
+                const auto offset = Gfx::FontManager::get().getFontOffset();
+                auto argsX = FormatArguments(self.widgets[widx::font_offset_x].textArgs);
+                argsX.push<int32_t>(offset.x);
+                auto argsY = FormatArguments(self.widgets[widx::font_offset_y].textArgs);
+                argsY.push<int32_t>(offset.y);
             }
 
             if (Config::get().landscapeSmoothing)
