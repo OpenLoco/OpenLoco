@@ -3,21 +3,23 @@
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
+#include <cmath>
 
 using namespace OpenLoco::Diagnostics;
 
 namespace OpenLoco::Gfx
 {
-    std::unique_ptr<TrueTypeFontFace> TrueTypeFontFace::create(const TrueTypeFontSources& sources)
+    std::unique_ptr<TrueTypeFontFace> TrueTypeFontFace::create(const TrueTypeFontSources& sources, float scale)
     {
         auto face = std::unique_ptr<TrueTypeFontFace>(new TrueTypeFontFace());
+        face->_scale = scale;
 
         for (size_t i = 0; i < face->_fonts.size(); ++i)
         {
             const auto& source = sources[i];
             const auto pathString = source.path.u8string();
 
-            auto* font = TTF_OpenFont(reinterpret_cast<const char*>(pathString.c_str()), source.pointSize);
+            auto* font = TTF_OpenFont(reinterpret_cast<const char*>(pathString.c_str()), source.pointSize * scale);
             if (font == nullptr)
             {
                 Logging::warn("Failed to open font '{}': {}", pathString, SDL_GetError());
@@ -76,28 +78,30 @@ namespace OpenLoco::Gfx
 
     uint16_t TrueTypeFontFace::getLineHeight(Font style) const
     {
+        uint16_t base = 10;
         if (style == Font::small)
         {
-            return 6;
+            base = 6;
         }
-        if (style == Font::large)
+        else if (style == Font::large)
         {
-            return 18;
+            base = 18;
         }
-        return 10;
+        return static_cast<uint16_t>(std::max(1.0f, std::round(base * _scale)));
     }
 
     uint16_t TrueTypeFontFace::getSmallerLineHeight(Font style) const
     {
+        uint16_t base = 5;
         if (style == Font::small)
         {
-            return 3;
+            base = 3;
         }
-        if (style == Font::large)
+        else if (style == Font::large)
         {
-            return 9;
+            base = 9;
         }
-        return 5;
+        return static_cast<uint16_t>(std::max(1.0f, std::round(base * _scale)));
     }
 
     bool TrueTypeFontFace::hasGlyph(Font style, char32_t codepoint) const

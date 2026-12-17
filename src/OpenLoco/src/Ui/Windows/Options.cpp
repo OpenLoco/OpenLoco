@@ -635,7 +635,7 @@ namespace OpenLoco::Ui::Windows::Options
 
     namespace Rendering
     {
-        static constexpr Ui::Size kWindowSize = { 400, 253 };
+        static constexpr Ui::Size kWindowSize = { 400, 278 };
 
         enum widx
         {
@@ -658,6 +658,9 @@ namespace OpenLoco::Ui::Windows::Options
             font_label,
             font,
             font_btn,
+            font_size_label,
+            font_size,
+            font_size_value,
 
             frame_user_interface,
             window_frame_style_label,
@@ -679,9 +682,12 @@ namespace OpenLoco::Ui::Windows::Options
             constexpr WidgetId kShowCompanyAiPlanning{ "show_company_ai_planning" };
             constexpr WidgetId kFont{ "font" };
             constexpr WidgetId kFontBtn{ "font_btn" };
+            constexpr WidgetId kFontSize{ "font_size" };
             constexpr WidgetId kWindowFrameStyle{ "window_frame_style" };
             constexpr WidgetId kWindowFrameStyleBtn{ "window_frame_style_btn" };
         }
+
+        static constexpr int32_t kFontSizeSliderWidth = 100;
 
         static constexpr auto _widgets = makeWidgets(
             Common::makeCommonWidgets(kWindowSize, StringIds::title_options_rendering),
@@ -701,13 +707,16 @@ namespace OpenLoco::Ui::Windows::Options
             Widgets::Checkbox(Widx::kCashPopupRendering, { 10, 142 }, { 346, 12 }, WindowColour::secondary, StringIds::cash_popup_rendering, StringIds::tooltip_cash_popup_rendering),
             Widgets::Checkbox(Widx::kShowCompanyAiPlanning, { 10, 158 }, { 346, 12 }, WindowColour::secondary, StringIds::show_company_ai_planning, StringIds::show_company_ai_planning_tip),
 
-            Widgets::GroupBox({ 4, 180 }, { 392, 32 }, WindowColour::secondary, StringIds::frame_font),
+            Widgets::GroupBox({ 4, 180 }, { 392, 56 }, WindowColour::secondary, StringIds::frame_font),
             Widgets::Label({ 10, 195 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font),
             Widgets::dropdownWidgets(Widx::kFont, Widx::kFontBtn, { 235, 194 }, { 154, 12 }, WindowColour::secondary, StringIds::stringptr, StringIds::options_font_tip),
+            Widgets::Label({ 10, 211 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_size),
+            Widgets::Slider(Widx::kFontSize, { 235, 208 }, { kFontSizeSliderWidth, 24 }, WindowColour::secondary, Widget::kContentNull, StringIds::options_font_size_tip),
+            Widgets::Label({ 340, 211 }, { 49, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_size_value),
 
-            Widgets::GroupBox({ 4, 215 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
-            Widgets::Label({ 10, 230 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
-            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 229 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
+            Widgets::GroupBox({ 4, 240 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
+            Widgets::Label({ 10, 255 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
+            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 254 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
 
         );
 
@@ -924,6 +933,23 @@ namespace OpenLoco::Ui::Windows::Options
             Gfx::invalidateScreen();
         }
 
+        static void fontSizeSliderMouseDown(Window& self, WidgetIndex_t wi)
+        {
+            Input::setClickRepeatTicks(31);
+
+            auto mousePos = Input::getScrollLastLocation();
+            int x = mousePos.x - self.x - self.widgets[wi].left - Widgets::kThumbHalfWidth;
+            auto percent = std::clamp(x * kFontSizeSliderWidth / Widgets::kSliderPixelRange, 0, 100);
+
+            const auto scale = Gfx::FontManager::kMinFontScale + (Gfx::FontManager::kMaxFontScale - Gfx::FontManager::kMinFontScale) * percent / 100.0f;
+            Gfx::FontManager::get().setFontScale(scale);
+            Config::get().fontScale = Gfx::FontManager::get().getFontScale();
+            Config::write();
+
+            self.invalidate();
+            Gfx::invalidateScreen();
+        }
+
         static void windowFrameStyleMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
         {
             auto& dropdown = self.widgets[widx::window_frame_style];
@@ -969,6 +995,9 @@ namespace OpenLoco::Ui::Windows::Options
                     break;
                 case Widx::kFontBtn:
                     fontMouseDown(self, wi);
+                    break;
+                case Widx::kFontSize:
+                    fontSizeSliderMouseDown(self, wi);
                     break;
                 case Widx::kWindowFrameStyleBtn:
                     windowFrameStyleMouseDown(self, wi);
@@ -1049,6 +1078,15 @@ namespace OpenLoco::Ui::Windows::Options
                     _chosenFont = Config::get().font;
                 }
                 args.push(_chosenFont.c_str());
+            }
+
+            {
+                const auto scale = Gfx::FontManager::get().getFontScale();
+                const auto percent = (scale - Gfx::FontManager::kMinFontScale) / (Gfx::FontManager::kMaxFontScale - Gfx::FontManager::kMinFontScale);
+                self.widgets[widx::font_size].content = Widgets::kThumbHalfWidth + static_cast<int32_t>(percent * Widgets::kSliderPixelRange);
+
+                auto args = FormatArguments(self.widgets[widx::font_size_value].textArgs);
+                args.push<int32_t>(static_cast<int32_t>(scale * 100.0f));
             }
 
             if (Config::get().landscapeSmoothing)
@@ -3041,6 +3079,10 @@ namespace OpenLoco::Ui::Windows::Options
         if ((Common::tab)self.currentTab == Common::tab::audio)
         {
             self.holdableWidgets = (1ULL << AudioTab::widx::volume_master) | (1ULL << AudioTab::widx::volume_music) | (1ULL << AudioTab::widx::volume_effects) | (1ULL << AudioTab::widx::volume_vehicles) | (1ULL << AudioTab::widx::volume_ui) | (1ULL << AudioTab::widx::volume_ambient);
+        }
+        else if ((Common::tab)self.currentTab == Common::tab::rendering)
+        {
+            self.holdableWidgets = (1ULL << Rendering::widx::font_size);
         }
 
         self.callOnResize();

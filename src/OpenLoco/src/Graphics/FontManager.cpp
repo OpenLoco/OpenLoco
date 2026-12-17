@@ -110,13 +110,13 @@ namespace OpenLoco::Gfx
             return extension == ".ttf" || extension == ".otf";
         }
 
-        fs::path findBundledStyleFile(const fs::path& fontsDir, const char* styleName)
+        fs::path findStyleFile(const fs::path& familyDir, const char* styleName)
         {
-            for (const auto* subDir : { "ttf", "otf" })
+            for (const auto* subDir : { "", "ttf", "otf" })
             {
                 for (const auto* extension : { ".ttf", ".otf" })
                 {
-                    auto candidate = fontsDir / subDir / (std::string(styleName) + extension);
+                    auto candidate = familyDir / subDir / (std::string(styleName) + extension);
                     std::error_code ec;
                     if (fs::is_regular_file(candidate, ec))
                     {
@@ -127,12 +127,12 @@ namespace OpenLoco::Gfx
             return {};
         }
 
-        TrueTypeFontSources makeBundledSources(const fs::path& fontsDir)
+        TrueTypeFontSources makeBundledSources(const fs::path& familyDir)
         {
             TrueTypeFontSources sources{};
             for (size_t i = 0; i < sources.size(); ++i)
             {
-                sources[i].path = findBundledStyleFile(fontsDir, kBundledStyleFiles[i]);
+                sources[i].path = findStyleFile(familyDir, kBundledStyleFiles[i]);
                 sources[i].pointSize = kStyleSizes[i];
                 sources[i].bold = false;
             }
@@ -156,6 +156,61 @@ namespace OpenLoco::Gfx
             return std::all_of(sources.begin(), sources.end(), [](const TrueTypeFontStyleSource& source) {
                 return !source.path.empty();
             });
+        }
+
+        fs::path findFontFileInDirectory(const fs::path& directory, const std::string& fileName)
+        {
+            if (directory.empty())
+            {
+                return {};
+            }
+
+            std::error_code ec;
+            if (!fs::is_directory(directory, ec))
+            {
+                return {};
+            }
+
+            const auto direct = directory / fileName;
+            if (fs::is_regular_file(direct, ec))
+            {
+                return direct;
+            }
+
+            fs::recursive_directory_iterator it(directory, ec);
+            const fs::recursive_directory_iterator end;
+            while (!ec && it != end)
+            {
+                const auto& entry = *it;
+                if (entry.is_regular_file(ec) && entry.path().filename() == fileName)
+                {
+                    return entry.path();
+                }
+                it.increment(ec);
+            }
+            return {};
+        }
+
+        fs::path findBundledFamilyDirectory(const fs::path& fontsDir, const std::string& familyName)
+        {
+            if (fontsDir.empty())
+            {
+                return {};
+            }
+
+            const auto candidate = fontsDir / familyName;
+            std::error_code ec;
+            if (fs::is_directory(candidate, ec) && hasAllSources(makeBundledSources(candidate)))
+            {
+                return candidate;
+            }
+
+            if (hasAllSources(makeBundledSources(fontsDir)))
+            {
+                return fontsDir;
+            }
+
+            return {};
         }
     }
 
@@ -185,6 +240,8 @@ namespace OpenLoco::Gfx
         }
 
         refreshAvailableFonts();
+
+        _fontScale = std::clamp(Config::get().fontScale, kMinFontScale, kMaxFontScale);
 
         const auto& configuredFont = Config::get().font;
         if (!configuredFont.empty() && setActiveFont(configuredFont))
@@ -222,22 +279,58 @@ namespace OpenLoco::Gfx
         }
     }
 
-    void FontManager::refreshAvailableFonts()
+    std::vector<FontDescriptor> FontManager::discoverFonts(const fs::path& bundledDir, const fs::path& userDir)
     {
-        _availableFonts.clear();
-
-        const auto bundledDir = getFontDirectory(Environment::PathId::fonts);
-        if (!bundledDir.empty() && hasAllSources(makeBundledSources(bundledDir)))
-        {
-            FontDescriptor descriptor;
-            descriptor.fileName = kDefaultFontFileName;
-            descriptor.displayName = kDefaultFontFileName;
-            descriptor.path = bundledDir;
-            descriptor.isBundledFamily = true;
-            _availableFonts.push_back(std::move(descriptor));
-        }
+        std::vector<FontDescriptor> fonts;
 
         std::unordered_set<std::string> seen;
+        std::unordered_set<std::string> familyDirs;
+
+        const auto addFamily = [&](const fs::path& familyDir, const std::string& name) {
+            if (!hasAllSources(makeBundledSources(familyDir)))
+            {
+                return;
+            }
+            if (!seen.insert(name).second)
+            {
+                return;
+            }
+
+            FontDescriptor descriptor;
+            descriptor.fileName = name;
+            descriptor.displayName = name;
+            descriptor.path = familyDir;
+            descriptor.isBundledFamily = true;
+            fonts.push_back(std::move(descriptor));
+
+            familyDirs.insert(familyDir.lexically_normal().u8string());
+            for (const auto* subDir : { "ttf", "otf" })
+            {
+                familyDirs.insert((familyDir / subDir).lexically_normal().u8string());
+            }
+        };
+
+        if (!bundledDir.empty())
+        {
+            // A flat layout (ttf/ and otf/ directly under the fonts folder) is the default family.
+            addFamily(bundledDir, kDefaultFontFileName);
+
+            // Otherwise each subdirectory that provides a full set of styles is a family.
+            std::error_code ec;
+            fs::directory_iterator it(bundledDir, ec);
+            const fs::directory_iterator end;
+            while (!ec && it != end)
+            {
+                const auto& entry = *it;
+                if (entry.is_directory(ec))
+                {
+                    const auto familyDir = entry.path();
+                    addFamily(familyDir, familyDir.filename().u8string());
+                }
+                it.increment(ec);
+            }
+        }
+
         const auto addFontsFromDirectory = [&](const fs::path& directory, bool isUserFont) {
             if (directory.empty())
             {
@@ -250,12 +343,19 @@ namespace OpenLoco::Gfx
                 return;
             }
 
-            fs::directory_iterator it(directory, ec);
-            const fs::directory_iterator end;
+            fs::recursive_directory_iterator it(directory, ec);
+            const fs::recursive_directory_iterator end;
             while (!ec && it != end)
             {
                 const auto& entry = *it;
-                if (entry.is_regular_file(ec) && isFontFile(entry.path()))
+                if (entry.is_directory(ec))
+                {
+                    if (familyDirs.contains(entry.path().lexically_normal().u8string()))
+                    {
+                        it.disable_recursion_pending();
+                    }
+                }
+                else if (entry.is_regular_file(ec) && isFontFile(entry.path()))
                 {
                     const auto& path = entry.path();
                     auto fileName = path.filename().u8string();
@@ -266,7 +366,7 @@ namespace OpenLoco::Gfx
                         descriptor.displayName = makeDisplayName(path);
                         descriptor.path = path;
                         descriptor.isUserFont = isUserFont;
-                        _availableFonts.push_back(std::move(descriptor));
+                        fonts.push_back(std::move(descriptor));
                     }
                 }
                 it.increment(ec);
@@ -274,9 +374,9 @@ namespace OpenLoco::Gfx
         };
 
         addFontsFromDirectory(bundledDir, false);
-        addFontsFromDirectory(getFontDirectory(Environment::PathId::userFonts), true);
+        addFontsFromDirectory(userDir, true);
 
-        std::sort(_availableFonts.begin(), _availableFonts.end(), [](const FontDescriptor& lhs, const FontDescriptor& rhs) {
+        std::sort(fonts.begin(), fonts.end(), [](const FontDescriptor& lhs, const FontDescriptor& rhs) {
             if (lhs.isBundledFamily != rhs.isBundledFamily)
             {
                 return lhs.isBundledFamily;
@@ -287,6 +387,15 @@ namespace OpenLoco::Gfx
             }
             return lhs.displayName < rhs.displayName;
         });
+
+        return fonts;
+    }
+
+    void FontManager::refreshAvailableFonts()
+    {
+        _availableFonts = discoverFonts(
+            getFontDirectory(Environment::PathId::fonts),
+            getFontDirectory(Environment::PathId::userFonts));
     }
 
     const std::vector<FontDescriptor>& FontManager::getAvailableFonts() const
@@ -318,9 +427,21 @@ namespace OpenLoco::Gfx
         }
 
         const auto bundledDir = getFontDirectory(Environment::PathId::fonts);
-        if (!bundledDir.empty())
+        if (const auto familyDir = findBundledFamilyDirectory(bundledDir, fileName); !familyDir.empty())
         {
-            const auto bundledPath = bundledDir / fileName;
+            FontDescriptor descriptor;
+            descriptor.fileName = fileName;
+            descriptor.displayName = fileName;
+            descriptor.path = familyDir;
+            descriptor.isBundledFamily = true;
+            if (tryLoadFont(descriptor))
+            {
+                return true;
+            }
+        }
+
+        if (const auto bundledPath = findFontFileInDirectory(bundledDir, fileName); !bundledPath.empty())
+        {
             if (tryLoadFontFile(bundledPath, fileName, makeDisplayName(bundledPath)))
             {
                 return true;
@@ -328,9 +449,8 @@ namespace OpenLoco::Gfx
         }
 
         const auto userDir = getFontDirectory(Environment::PathId::userFonts);
-        if (!userDir.empty())
+        if (const auto userPath = findFontFileInDirectory(userDir, fileName); !userPath.empty())
         {
-            const auto userPath = userDir / fileName;
             if (tryLoadFontFile(userPath, fileName, makeDisplayName(userPath)))
             {
                 return true;
@@ -350,6 +470,35 @@ namespace OpenLoco::Gfx
             const_cast<FontManager*>(this)->loadFallbackFont();
         }
         return *_activeFont;
+    }
+
+    void FontManager::setFontScale(float scale)
+    {
+        ensureInitialized();
+
+        scale = std::clamp(scale, kMinFontScale, kMaxFontScale);
+        if (scale == _fontScale)
+        {
+            return;
+        }
+
+        _fontScale = scale;
+        reloadActiveFont();
+    }
+
+    float FontManager::getFontScale() const
+    {
+        ensureInitialized();
+        return _fontScale;
+    }
+
+    void FontManager::reloadActiveFont()
+    {
+        const auto activeFileName = _activeFileName;
+        if (activeFileName.empty() || !setActiveFont(activeFileName))
+        {
+            loadFallbackFont();
+        }
     }
 
     std::string FontManager::getActiveFontFileName() const
@@ -379,7 +528,7 @@ namespace OpenLoco::Gfx
                 return false;
             }
 
-            auto face = TrueTypeFontFace::create(sources);
+            auto face = TrueTypeFontFace::create(sources, _fontScale);
             if (face == nullptr)
             {
                 return false;
@@ -407,7 +556,7 @@ namespace OpenLoco::Gfx
             return false;
         }
 
-        auto face = TrueTypeFontFace::create(makeSingleFileSources(path));
+        auto face = TrueTypeFontFace::create(makeSingleFileSources(path), _fontScale);
         if (face == nullptr)
         {
             return false;
@@ -434,12 +583,12 @@ namespace OpenLoco::Gfx
         }
 
         const auto bundledDir = getFontDirectory(Environment::PathId::fonts);
-        if (!bundledDir.empty())
+        if (const auto familyDir = findBundledFamilyDirectory(bundledDir, kDefaultFontFileName); !familyDir.empty())
         {
-            const auto sources = makeBundledSources(bundledDir);
+            const auto sources = makeBundledSources(familyDir);
             if (hasAllSources(sources))
             {
-                if (auto face = TrueTypeFontFace::create(sources))
+                if (auto face = TrueTypeFontFace::create(sources, _fontScale))
                 {
                     _activeFont = std::move(face);
                     _activeFileName = kDefaultFontFileName;

@@ -22,7 +22,7 @@ namespace OpenLoco::Gfx
     class TrueTypeFontFace final : public FontFace
     {
     public:
-        static std::unique_ptr<TrueTypeFontFace> create(const TrueTypeFontSources& sources);
+        static std::unique_ptr<TrueTypeFontFace> create(const TrueTypeFontSources& sources, float scale = 1.0f);
         ~TrueTypeFontFace() override;
 
         const Glyph& getGlyph(Font style, char32_t codepoint) const override;
@@ -40,5 +40,6 @@ namespace OpenLoco::Gfx
         std::array<TTF_Font*, 4> _fonts{};
         std::array<int, 4> _baselineOffsets{};
         mutable std::array<std::unordered_map<char32_t, Glyph>, 4> _glyphCache;
+        float _scale = 1.0f;
     };
 }

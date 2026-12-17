@@ -21,6 +21,8 @@ namespace OpenLoco::Gfx
     {
     public:
         static constexpr const char* kDefaultFontFileName = "Construction";
+        static constexpr float kMinFontScale = 0.5f;
+        static constexpr float kMaxFontScale = 1.5f;
 
         static FontManager& get();
 
@@ -30,7 +32,12 @@ namespace OpenLoco::Gfx
         void refreshAvailableFonts();
         const std::vector<FontDescriptor>& getAvailableFonts() const;
 
+        static std::vector<FontDescriptor> discoverFonts(const fs::path& bundledDir, const fs::path& userDir);
+
         bool setActiveFont(const std::string& fileName);
+
+        void setFontScale(float scale);
+        float getFontScale() const;
 
         const FontFace& getActiveFont() const;
         std::string getActiveFontFileName() const;
@@ -43,6 +50,7 @@ namespace OpenLoco::Gfx
         bool tryLoadFont(const FontDescriptor& descriptor);
         bool tryLoadFontFile(const fs::path& path, const std::string& fileName, const std::string& displayName);
         void loadFallbackFont();
+        void reloadActiveFont();
 
         mutable bool _initialized = false;
         bool _ttfInitialized = false;
@@ -50,5 +58,6 @@ namespace OpenLoco::Gfx
         mutable std::vector<FontDescriptor> _availableFonts;
         mutable std::string _activeFileName;
         mutable std::string _activeDisplayName;
+        float _fontScale = 1.0f;
     };
 }

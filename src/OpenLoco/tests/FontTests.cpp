@@ -1,6 +1,7 @@
 #include "Graphics/TrueTypeFontFace.h"
 #include <OpenLoco/Core/FileSystem.hpp>
 #include <OpenLoco/Graphics/Font.h>
+#include <OpenLoco/Graphics/FontManager.h>
 #include <OpenLoco/Graphics/Glyph.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
@@ -18,7 +19,7 @@ namespace
 
     TrueTypeFontSources makeConstructionSources()
     {
-        const auto dir = getFontsDirectory() / "ttf";
+        const auto dir = getFontsDirectory() / "Construction";
         return { {
             { dir / "mini.ttf", 7.0f, false },
             { dir / "light.ttf", 11.0f, false },
@@ -45,8 +46,7 @@ namespace
     {
         for (const auto* style : { "mini", "light", "bold", "serif" })
         {
-            EXPECT_TRUE(fs::is_regular_file(getFontsDirectory() / "ttf" / (std::string(style) + ".ttf"))) << style;
-            EXPECT_TRUE(fs::is_regular_file(getFontsDirectory() / "otf" / (std::string(style) + ".otf"))) << style;
+            EXPECT_TRUE(fs::is_regular_file(getFontsDirectory() / "Construction" / (std::string(style) + ".ttf"))) << style;
         }
     }
 
@@ -98,5 +98,44 @@ namespace
         const auto& question = face->getGlyph(Font::medium_normal, U'?');
         EXPECT_EQ(missing.bitmap, question.bitmap);
         EXPECT_EQ(missing.advance, question.advance);
+    }
+
+    TEST_F(TrueTypeFontFaceTest, ScaleChangesGlyphAndLineMetrics)
+    {
+        auto normal = TrueTypeFontFace::create(makeConstructionSources(), 1.0f);
+        auto large = TrueTypeFontFace::create(makeConstructionSources(), 1.5f);
+        ASSERT_NE(normal, nullptr);
+        ASSERT_NE(large, nullptr);
+
+        EXPECT_GT(large->getGlyph(Font::medium_normal, U'A').height, normal->getGlyph(Font::medium_normal, U'A').height);
+        EXPECT_GT(large->getAdvance(Font::medium_normal, U'A'), normal->getAdvance(Font::medium_normal, U'A'));
+        EXPECT_GT(large->getLineHeight(Font::medium_normal), normal->getLineHeight(Font::medium_normal));
+        EXPECT_GT(large->getSmallerLineHeight(Font::medium_normal), normal->getSmallerLineHeight(Font::medium_normal));
+    }
+
+    TEST(FontManagerTest, DiscoversBundledFamilies)
+    {
+        const auto fonts = FontManager::discoverFonts(getFontsDirectory(), {});
+
+        EXPECT_TRUE(std::any_of(fonts.begin(), fonts.end(), [](const FontDescriptor& descriptor) {
+            return descriptor.isBundledFamily && descriptor.fileName == "Construction";
+        }));
+    }
+
+    TEST(FontManagerTest, DiscoversUserFontsInSubdirectories)
+    {
+        const auto tempDir = fs::temp_directory_path() / "openloco-font-test";
+        std::error_code ec;
+        fs::remove_all(tempDir, ec);
+        fs::create_directories(tempDir / "MyFont", ec);
+        fs::copy_file(getFontsDirectory() / "Construction" / "light.ttf", tempDir / "MyFont" / "MyFont.ttf", fs::copy_options::overwrite_existing, ec);
+
+        const auto fonts = FontManager::discoverFonts({}, tempDir);
+
+        EXPECT_TRUE(std::any_of(fonts.begin(), fonts.end(), [](const FontDescriptor& descriptor) {
+            return descriptor.isUserFont && descriptor.fileName == "MyFont.ttf";
+        }));
+
+        fs::remove_all(tempDir, ec);
     }
 }
