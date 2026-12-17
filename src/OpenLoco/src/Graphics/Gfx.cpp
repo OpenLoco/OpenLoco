@@ -1,4 +1,5 @@
 #include "Graphics/Gfx.h"
+#include "Graphics/SpriteMipMap.h"
 #include "Config.h"
 #include "Environment.h"
 #include "Graphics/Colour.h"
@@ -156,6 +157,9 @@ namespace OpenLoco::Gfx
 
         _g1Buffer = std::move(elementData);
         std::copy(elements.begin(), elements.end(), _g1Elements.begin());
+
+        // The base g1 elements have been replaced, any mip maps generated from the old ones are stale.
+        SpriteMipMap::clear();
     }
 
     static int32_t getFontBaseIndex(Font font)
@@ -214,6 +218,10 @@ namespace OpenLoco::Gfx
         initialiseCharacterWidths();
 
         loadDefaultPalette();
+
+        // The palette is only available now, and the drawing palette is what mip map generation
+        // filters colours through, so the base g1 sprites are mip mapped here rather than in loadG1.
+        SpriteMipMap::generateRange(0, G1ExpectedCount::kDisc);
 
         auto& drawingEngine = getDrawingEngine();
         auto& drawingCtx = drawingEngine.getDrawingContext();
