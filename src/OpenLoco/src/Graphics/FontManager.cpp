@@ -222,6 +222,7 @@ namespace OpenLoco::Gfx
 
     void FontManager::initialize()
     {
+        std::lock_guard<std::recursive_mutex> lock(_mutex);
         if (_initialized)
         {
             return;
@@ -257,6 +258,7 @@ namespace OpenLoco::Gfx
 
     void FontManager::shutdown()
     {
+        std::lock_guard<std::recursive_mutex> lock(_mutex);
         _activeFont.reset();
         _availableFonts.clear();
         _activeFileName.clear();
@@ -406,6 +408,7 @@ namespace OpenLoco::Gfx
 
     bool FontManager::setActiveFont(const std::string& fileName)
     {
+        std::lock_guard<std::recursive_mutex> lock(_mutex);
         ensureInitialized();
 
         if (fileName.empty())
@@ -462,18 +465,20 @@ namespace OpenLoco::Gfx
         return false;
     }
 
-    const FontFace& FontManager::getActiveFont() const
+    std::shared_ptr<const FontFace> FontManager::getActiveFont() const
     {
+        std::lock_guard<std::recursive_mutex> lock(_mutex);
         ensureInitialized();
         if (_activeFont == nullptr)
         {
             const_cast<FontManager*>(this)->loadFallbackFont();
         }
-        return *_activeFont;
+        return _activeFont;
     }
 
     void FontManager::setFontScale(float scale)
     {
+        std::lock_guard<std::recursive_mutex> lock(_mutex);
         ensureInitialized();
 
         scale = std::clamp(scale, kMinFontScale, kMaxFontScale);
@@ -534,7 +539,7 @@ namespace OpenLoco::Gfx
                 return false;
             }
 
-            _activeFont = std::move(face);
+            _activeFont = std::shared_ptr<FontFace>(std::move(face));
             _activeFileName = descriptor.fileName;
             _activeDisplayName = descriptor.displayName;
             return true;
@@ -562,7 +567,7 @@ namespace OpenLoco::Gfx
             return false;
         }
 
-        _activeFont = std::move(face);
+        _activeFont = std::shared_ptr<FontFace>(std::move(face));
         _activeFileName = fileName;
         _activeDisplayName = displayName;
         return true;
@@ -590,7 +595,7 @@ namespace OpenLoco::Gfx
             {
                 if (auto face = TrueTypeFontFace::create(sources, _fontScale))
                 {
-                    _activeFont = std::move(face);
+                    _activeFont = std::shared_ptr<FontFace>(std::move(face));
                     _activeFileName = kDefaultFontFileName;
                     _activeDisplayName = kDefaultFontFileName;
                     return;
@@ -599,7 +604,7 @@ namespace OpenLoco::Gfx
         }
 
         Logging::warn("Unable to load default font '{}', using null font face", kDefaultFontFileName);
-        _activeFont = std::make_unique<NullFontFace>();
+        _activeFont = std::make_shared<NullFontFace>();
         _activeFileName.clear();
         _activeDisplayName.clear();
     }

@@ -4,6 +4,7 @@
 #include <OpenLoco/Core/FileSystem.hpp>
 #include <array>
 #include <memory>
+#include <mutex>
 #include <unordered_map>
 
 struct TTF_Font;
@@ -40,6 +41,7 @@ namespace OpenLoco::Gfx
         std::array<TTF_Font*, 4> _fonts{};
         std::array<int, 4> _baselineOffsets{};
         mutable std::array<std::unordered_map<char32_t, Glyph>, 4> _glyphCache;
+        mutable std::mutex _mutex;
         float _scale = 1.0f;
     };
 }

@@ -3,6 +3,7 @@
 #include <OpenLoco/Graphics/Font.h>
 #include <OpenLoco/Graphics/FontManager.h>
 #include <OpenLoco/Graphics/Glyph.h>
+#include <OpenLoco/Localisation/Conversion.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -98,6 +99,28 @@ namespace
         const auto& question = face->getGlyph(Font::medium_normal, U'?');
         EXPECT_EQ(missing.bitmap, question.bitmap);
         EXPECT_EQ(missing.advance, question.advance);
+    }
+
+    TEST(ConversionTest, ConvertsLocoCharactersToUtf8)
+    {
+        using namespace OpenLoco::Localisation;
+
+        EXPECT_EQ(convertLocoToUtf8(LocoChar::tick), "\xE2\x9C\x93"); // ✓
+        EXPECT_EQ(convertLocoToUtf8(LocoChar::up), "\xE2\x96\xB2"); // ▲
+        EXPECT_EQ(convertLocoToUtf8(LocoChar::down), "\xE2\x96\xBC"); // ▼
+        EXPECT_EQ(convertLocoToUtf8(LocoChar::left), "\xE2\x97\x80"); // ◀
+        EXPECT_EQ(convertLocoToUtf8(LocoChar::right), "\xE2\x96\xB6"); // ▶
+        EXPECT_EQ(convertLocoToUtf8(LocoChar::cross), "\xE2\x9D\x8C"); // ❌
+        EXPECT_EQ(convertLocoToUtf8(LocoChar::railway), "\xF0\x9F\x9B\xA4"); // 🛤
+        EXPECT_EQ(convertLocoToUtf8('A'), "A");
+    }
+
+    TEST(ConversionTest, ConvertsLocoStringsToUtf8)
+    {
+        using namespace OpenLoco::Localisation;
+
+        const std::string locoString = { 'A', static_cast<char>(LocoChar::tick), 'B' };
+        EXPECT_EQ(convertLocoToUtf8(locoString), "A\xE2\x9C\x93" "B");
     }
 
     TEST_F(TrueTypeFontFaceTest, ScaleChangesGlyphAndLineMetrics)

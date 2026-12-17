@@ -61,6 +61,8 @@ namespace OpenLoco::Gfx
     {
         const auto index = getFontStyleIndex(style);
         auto& cache = _glyphCache[index];
+
+        std::lock_guard<std::mutex> lock(_mutex);
         auto it = cache.find(codepoint);
         if (it != cache.end())
         {
@@ -106,6 +108,7 @@ namespace OpenLoco::Gfx
 
     bool TrueTypeFontFace::hasGlyph(Font style, char32_t codepoint) const
     {
+        std::lock_guard<std::mutex> lock(_mutex);
         auto* font = getFont(style);
         return font != nullptr && TTF_FontHasGlyph(font, codepoint);
     }
@@ -118,6 +121,8 @@ namespace OpenLoco::Gfx
         {
             return glyph;
         }
+
+        // rasterize is called with _mutex held by getGlyph.
 
         auto resolvedCodepoint = codepoint;
         if (!TTF_FontHasGlyph(font, resolvedCodepoint))

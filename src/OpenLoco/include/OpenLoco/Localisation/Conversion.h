@@ -10,6 +10,10 @@ namespace OpenLoco::Localisation
     uint8_t convertUnicodeToLoco(utf32_t unicode);
     std::string convertUnicodeToLoco(const std::string& unicode_string);
 
+    // Translates a Locomotion (latin-1) character code into its UTF-8 representation.
+    std::string convertLocoToUtf8(uint8_t loco_char);
+    std::string convertLocoToUtf8(const std::string& loco_string);
+
     namespace LocoChar
     {
         // Polish characters (upper-case)

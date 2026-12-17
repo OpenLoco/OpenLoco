@@ -3,6 +3,7 @@
 #include "FontFace.h"
 #include <OpenLoco/Core/FileSystem.hpp>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -39,7 +40,7 @@ namespace OpenLoco::Gfx
         void setFontScale(float scale);
         float getFontScale() const;
 
-        const FontFace& getActiveFont() const;
+        std::shared_ptr<const FontFace> getActiveFont() const;
         std::string getActiveFontFileName() const;
         std::string getActiveFontDisplayName() const;
 
@@ -54,7 +55,8 @@ namespace OpenLoco::Gfx
 
         mutable bool _initialized = false;
         bool _ttfInitialized = false;
-        mutable std::unique_ptr<FontFace> _activeFont;
+        mutable std::recursive_mutex _mutex;
+        mutable std::shared_ptr<FontFace> _activeFont;
         mutable std::vector<FontDescriptor> _availableFonts;
         mutable std::string _activeFileName;
         mutable std::string _activeDisplayName;
