@@ -11,6 +11,7 @@
 #include <array>
 #include <sfl/segmented_vector.hpp>
 #include <span>
+#include <vector>
 
 namespace OpenLoco::World
 {
@@ -164,6 +165,24 @@ namespace OpenLoco::Paint
         }
     };
 
+    // An image drawStructs would draw, for a renderer plugin
+    struct PaintRecordedImage
+    {
+        const PaintStruct* ps; // the struct, or the one it is attached to
+        ImageId image;
+        ImageId maskImage;
+        Ui::Point pos; // in view units
+        bool isMasked;
+    };
+
+    // A column's images in the order drawn; bounds in view units, right and bottom exclusive
+    struct PaintRecordedColumn
+    {
+        int32_t left, right;
+        int32_t top, bottom;
+        std::vector<PaintRecordedImage> images;
+    };
+
     struct SupportHeight
     {
         uint16_t height;
@@ -239,6 +258,8 @@ namespace OpenLoco::Paint
         void generate();
         void arrangeStructs();
         void drawStructs(Gfx::DrawingContext& drawingCtx);
+        // Adds the images drawStructs would draw, in order
+        void recordStructs(std::vector<PaintRecordedImage>& images) const;
         void drawStringStructs(Gfx::DrawingContext& drawingCtx);
 
         [[nodiscard]] Ui::ViewportInteraction::InteractionArg getNormalInteractionInfo(const Ui::ViewportInteraction::InteractionItemFlags flags) const;

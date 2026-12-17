@@ -187,6 +187,8 @@ namespace OpenLoco::Config
         // General UI
         _config.allowMultipleInstances = config["allow_multiple_instances"].as<bool>(false);
         _config.cashPopupRendering = config["cashPopupRendering"].as<bool>(true);
+        _config.rendererPlugin = config["rendererPlugin"].as<std::string>("");
+        _config.rendererOptions = config["rendererOptions"].as<std::map<std::string, int32_t>>(std::map<std::string, int32_t>{});
         _config.edgeScrolling = config["edgeScrolling"].as<bool>(true);
         _config.edgeScrollingSpeed = config["edgeScrollingSpeed"].as<int32_t>(12);
         _config.invertRightMouseViewPan = config["invertRightMouseViewPan"].as<bool>(false);
@@ -328,6 +330,8 @@ namespace OpenLoco::Config
         // General UI
         node["allow_multiple_instances"] = _config.allowMultipleInstances;
         node["cashPopupRendering"] = _config.cashPopupRendering;
+        node["rendererPlugin"] = _config.rendererPlugin;
+        node["rendererOptions"] = _config.rendererOptions;
         node["edgeScrolling"] = _config.edgeScrolling;
         node["edgeScrollingSpeed"] = _config.edgeScrollingSpeed;
         node["toolbarAutoMenu"] = _config.toolbarAutoMenu;

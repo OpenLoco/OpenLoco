@@ -20,6 +20,7 @@
 #include "SceneManager.h"
 #include "Tutorial.h"
 #include "Ui.h"
+#include "Ui/RendererPlugins.h"
 #include "Ui/ScrollView.h"
 #include "Ui/ToolManager.h"
 #include "Ui/ToolTip.h"
@@ -1733,6 +1734,31 @@ namespace OpenLoco::Ui::WindowManager
         _currentRotation = value;
     }
 
+    void rotateMainView(int32_t direction)
+    {
+        auto* main = getMainWindow();
+        const int32_t steps = direction % 4;
+        if (main == nullptr || steps == 0)
+        {
+            return;
+        }
+        for (int32_t step = 0; step < std::abs(steps); step++)
+        {
+            main->viewportRotate(steps > 0);
+        }
+        TownManager::updateLabels();
+        StationManager::updateLabels();
+        Windows::MapWindow::centerOnViewPoint();
+    }
+
+    void rotateMainViewAnimated(int32_t direction)
+    {
+        if (!RendererPlugins::beginRotation(direction))
+        {
+            rotateMainView(direction);
+        }
+    }
+
     // 0x0052622E
     uint16_t getVehiclePreviewRotationFrame()
     {
@@ -1772,8 +1798,9 @@ namespace OpenLoco::Ui::WindowManager
             return;
         }
 
-        // Split window into only the regions that require drawing
-        if (windowDrawSplit(ctx, w, left, top, right, bottom))
+        // Split window into only the regions that require drawing; a viewport a renderer plugin draws is painted whole
+        const bool recorded = w->viewports[0] != nullptr && RendererPlugins::drawsViewport(w->viewports[0]);
+        if (!recorded && windowDrawSplit(ctx, w, left, top, right, bottom))
         {
             return;
         }

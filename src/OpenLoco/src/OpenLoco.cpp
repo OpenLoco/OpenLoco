@@ -50,6 +50,7 @@
 #include "Tutorial.h"
 #include "Ui.h"
 #include "Ui/ProgressBar.h"
+#include "Ui/RendererPlugins.h"
 #include "Ui/ToolTip.h"
 #include "Ui/WindowManager.h"
 #include "Vehicles/Vehicle.h"
@@ -102,6 +103,7 @@ namespace OpenLoco
         Audio::close();
         Audio::disposeDSound();
         Ui::disposeCursors();
+        Ui::RendererPlugins::shutdown();
         Localisation::unloadLanguageFile();
 
         OpenLoco::Gfx::disposeDrawingEngine();
@@ -402,6 +404,7 @@ namespace OpenLoco
             EntityTweener::restore();
         }
 
+        Ui::RendererPlugins::update();
         updateInput();
         SceneManager::update();
 

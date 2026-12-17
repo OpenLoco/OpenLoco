@@ -98,23 +98,7 @@ namespace OpenLoco::Input::Shortcuts
 
     static void rotateView(bool clockwise)
     {
-        Window* main = WindowManager::getMainWindow();
-        if (main == nullptr)
-        {
-            return;
-        }
-
-        if (clockwise)
-        {
-            main->viewportRotateRight();
-        }
-        else
-        {
-            main->viewportRotateLeft();
-        }
-        TownManager::updateLabels();
-        StationManager::updateLabels();
-        Windows::MapWindow::centerOnViewPoint();
+        WindowManager::rotateMainViewAnimated(clockwise ? 1 : -1);
     }
 
     // 0x004BF12C

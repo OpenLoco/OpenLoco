@@ -13,6 +13,7 @@
 #include "Map/TileManager.h"
 #include "Paint/Paint.h"
 #include "SceneManager.h"
+#include "Ui/RendererPlugins.h"
 #include "Ui/ViewportInteraction.h"
 #include "Ui/Window.h"
 #include "Ui/WindowManager.h"
@@ -24,6 +25,8 @@
 #include "World/TownManager.h"
 
 #include <execution>
+#include <memory>
+#include <vector>
 
 using namespace OpenLoco::World;
 
@@ -184,16 +187,39 @@ namespace OpenLoco::Ui
             columns.push_back(columnRt);
         }
 
-        std::for_each(std::execution::par, columns.begin(), columns.end(), [&](const auto& columnRt) {
+        // A viewport a renderer plugin draws is painted whole and past its edges, its images recorded for the plugin
+        const bool recorded = RendererPlugins::drawsViewport(this) && rect.width() == width && rect.height() == height;
+        const auto viewColumns = columns.size();
+        if (recorded)
+        {
+            // The view's columns grown by the overscan, then those past its left and right edges (never drawn into)
+            const auto overscan = RendererPlugins::getOverscan(*this);
+            for (auto& columnRt : columns)
+            {
+                columnRt.y -= overscan.y;
+                columnRt.height += overscan.y * 2;
+            }
+            const auto addColumns = [&](int32_t left, int32_t right) {
+                for (auto columnX = left; columnX < right; columnX = (columnX & ~(columnWidth - 1)) + columnWidth)
+                {
+                    const auto columnRightX = std::min((columnX & ~(columnWidth - 1)) + columnWidth, right);
+                    columns.push_back({ nullptr, columnX, zoomViewRt.y - overscan.y, columnRightX - columnX, zoomViewRt.height + overscan.y * 2, 0 });
+                }
+            };
+            addColumns(zoomViewRt.x - overscan.x, zoomViewRt.x);
+            addColumns(rightBorder, rightBorder + overscan.x);
+        }
+
+        const auto drawColumn = [&](const auto& columnRt, Paint::PaintSession& sess, bool drawn) {
             // TODO: This bypasses the interface currently, needs refactoring to create a new drawing context per thread.
             Gfx::SoftwareDrawingContext columnDrawingCtx;
-            columnDrawingCtx.pushRenderTarget(columnRt);
+            columnDrawingCtx.pushRenderTarget({ columnRt.bits, columnRt.x, zoomViewRt.y, columnRt.width, zoomViewRt.height, columnRt.pitch });
 
-            columnDrawingCtx.clear(fillColour);
-            auto sess = Paint::PaintSession(columnRt, zoom, options);
-            sess.generate();
-            sess.arrangeStructs();
-            sess.drawStructs(columnDrawingCtx);
+            if (!drawn)
+            {
+                columnDrawingCtx.clear(fillColour);
+                sess.drawStructs(columnDrawingCtx);
+            }
             // Climate code used to draw here.
 
             if (!SceneManager::isTitleMode())
@@ -213,6 +239,34 @@ namespace OpenLoco::Ui
 
             sess.drawStringStructs(columnDrawingCtx);
             drawRoutingNumbers(columnDrawingCtx, zoom);
+        };
+
+        if (!recorded)
+        {
+            std::for_each(std::execution::par, columns.begin(), columns.end(), [&](const auto& columnRt) {
+                Paint::PaintSession sess(columnRt, zoom, options);
+                sess.generate();
+                sess.arrangeStructs();
+                drawColumn(columnRt, sess, false);
+            });
+            return;
+        }
+
+        // The recorded images point into the sessions until the plugin has drawn.
+        std::vector<std::unique_ptr<Paint::PaintSession>> sessions(columns.size());
+        std::vector<Paint::PaintRecordedColumn> recordings(columns.size());
+        std::for_each(std::execution::par, columns.begin(), columns.end(), [&](const auto& columnRt) {
+            const auto i = static_cast<size_t>(&columnRt - columns.data());
+            auto& sess = sessions[i];
+            sess = std::make_unique<Paint::PaintSession>(columnRt, zoom, options);
+            sess->generate();
+            sess->arrangeStructs();
+            recordings[i] = { zoom.applyTo(columnRt.x), zoom.applyTo(columnRt.x + columnRt.width), zoom.applyTo(columnRt.y), zoom.applyTo(columnRt.y + columnRt.height), {} };
+            sess->recordStructs(recordings[i].images);
+        });
+        const bool drawn = RendererPlugins::drawViewport(*this, recordings.data(), recordings.size(), zoomViewRt, fillColour);
+        std::for_each(std::execution::par, columns.begin(), columns.begin() + viewColumns, [&](const auto& columnRt) {
+            drawColumn(columnRt, *sessions[&columnRt - columns.data()], drawn);
         });
     }
 

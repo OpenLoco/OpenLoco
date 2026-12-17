@@ -1,5 +1,6 @@
 #include "Objects/ObjectImageTable.h"
 #include "Graphics/Gfx.h"
+#include "Ui/RendererPlugins.h"
 #include <OpenLoco/Core/Exception.hpp>
 
 namespace OpenLoco::ObjectManager
@@ -42,6 +43,7 @@ namespace OpenLoco::ObjectManager
             *Gfx::getG1Element(_totalNumImages + i) = g1Element;
         }
         _totalNumImages += g1Header.numEntries;
+        Ui::RendererPlugins::invalidateImages();
         return res;
     }
 

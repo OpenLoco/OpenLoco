@@ -649,21 +649,14 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
         }
 
         auto mouseButtonUsed = Input::getLastKnownButtonState();
-        auto* mainWindow = WindowManager::getMainWindow();
 
         if (itemIndex == 1 || mouseButtonUsed == Input::MouseButton::rightPressed)
         {
-            mainWindow->viewportRotateLeft();
-            TownManager::updateLabels();
-            StationManager::updateLabels();
-            MapWindow::centerOnViewPoint();
+            WindowManager::rotateMainViewAnimated(-1);
         }
         else if (itemIndex == 0)
         {
-            mainWindow->viewportRotateRight();
-            TownManager::updateLabels();
-            StationManager::updateLabels();
-            MapWindow::centerOnViewPoint();
+            WindowManager::rotateMainViewAnimated(1);
         }
     }
 

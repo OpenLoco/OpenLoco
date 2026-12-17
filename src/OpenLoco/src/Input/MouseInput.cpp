@@ -1921,21 +1921,9 @@ namespace OpenLoco::Input
                 return;
             }
 
-            auto main = WindowManager::getMainWindow();
-            if (main != nullptr && wheel != 0)
+            if (wheel != 0)
             {
-
-                if (wheel > 0)
-                {
-                    main->viewportRotateRight();
-                }
-                else if (wheel < 0)
-                {
-                    main->viewportRotateLeft();
-                }
-                TownManager::updateLabels();
-                StationManager::updateLabels();
-                Windows::MapWindow::centerOnViewPoint();
+                WindowManager::rotateMainViewAnimated(wheel > 0 ? 1 : -1);
             }
 
             return;

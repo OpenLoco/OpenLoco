@@ -172,6 +172,8 @@ namespace OpenLoco::Config
 
         bool allowMultipleInstances = false;
         bool cashPopupRendering = true;
+        std::string rendererPlugin;                     // empty for the game's renderer
+        std::map<std::string, int32_t> rendererOptions; // "pluginId.optionId": choice index
         bool edgeScrolling = true;
         int32_t edgeScrollingSpeed = 12;
         bool invertRightMouseViewPan = false;

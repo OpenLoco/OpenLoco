@@ -99,6 +99,10 @@ namespace OpenLoco::Ui::WindowManager
     void closeAllFloatingWindows();
     int32_t getCurrentRotation();
     void setCurrentRotation(int32_t value);
+    // A quarter turn per step of direction, clockwise positive
+    void rotateMainView(int32_t direction);
+    // The player's rotation: a renderer plugin may animate it first
+    void rotateMainViewAnimated(int32_t direction);
 
     void viewportShiftPixels(Ui::Window* window, Ui::Viewport* viewport, int32_t dX, int32_t dY);
     void viewportSetVisibility(ViewportVisibility flags);

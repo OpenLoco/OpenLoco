@@ -1001,7 +1001,9 @@ namespace OpenLoco::Paint
         return false;
     }
 
-    static void drawStruct(ZoomLevel zoom, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const bool shouldCull)
+    // draw(ps, image, mask, pos, masked)
+    template<typename TDraw>
+    static void drawStruct(ZoomLevel zoom, TDraw&& draw, const PaintStruct& ps, const bool shouldCull)
     {
         auto imageId = ps.imageId;
 
@@ -1018,17 +1020,12 @@ namespace OpenLoco::Paint
             imagePos.y = Numerics::floor2(imagePos.y, zoomAlign);
         }
 
-        if ((ps.flags & PaintStructFlags::hasMaskedImage) != PaintStructFlags::none)
-        {
-            drawingCtx.drawImageMasked(zoom, imagePos, imageId, ps.maskedImageId);
-        }
-        else
-        {
-            drawingCtx.drawImage(zoom, imagePos, imageId);
-        }
+        const bool masked = (ps.flags & PaintStructFlags::hasMaskedImage) != PaintStructFlags::none;
+        draw(ps, imageId, ps.maskedImageId, imagePos, masked);
     }
 
-    static void drawAttachStruct(ZoomLevel zoom, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const AttachedPaintStruct& attachPs, const bool shouldCull)
+    template<typename TDraw>
+    static void drawAttachStruct(ZoomLevel zoom, TDraw&& draw, const PaintStruct& ps, const AttachedPaintStruct& attachPs, const bool shouldCull)
     {
         auto imageId = attachPs.imageId;
 
@@ -1043,17 +1040,12 @@ namespace OpenLoco::Paint
             imagePos.y = Numerics::floor2(imagePos.y, 2);
         }
 
-        if ((attachPs.flags & PaintStructFlags::hasMaskedImage) != PaintStructFlags::none)
-        {
-            drawingCtx.drawImageMasked(zoom, imagePos, imageId, attachPs.maskedImageId);
-        }
-        else
-        {
-            drawingCtx.drawImage(zoom, imagePos, imageId);
-        }
+        const bool masked = (attachPs.flags & PaintStructFlags::hasMaskedImage) != PaintStructFlags::none;
+        draw(ps, imageId, attachPs.maskedImageId, imagePos, masked);
     }
 
-    static void drawAllAttachedStructs(ZoomLevel zoom, Gfx::DrawingContext& drawingCtx, const PaintStruct& ps, const Ui::ViewportFlags viewFlags)
+    template<typename TDraw>
+    static void drawAllAttachedStructs(ZoomLevel zoom, TDraw&& draw, const PaintStruct& ps, const Ui::ViewportFlags viewFlags)
     {
         for (const auto* attachPs = ps.attachedPS; attachPs != nullptr; attachPs = attachPs->next)
         {
@@ -1065,7 +1057,47 @@ namespace OpenLoco::Paint
                     continue;
                 }
             }
-            drawAttachStruct(zoom, drawingCtx, ps, *attachPs, shouldCullAttach);
+            drawAttachStruct(zoom, draw, ps, *attachPs, shouldCullAttach);
+        }
+    }
+
+    template<typename TDraw>
+    static void drawAllStructs(const PaintStruct* paintHead, ZoomLevel zoom, const Ui::ViewportFlags viewFlags, TDraw&& draw)
+    {
+        for (const auto* ps = paintHead; ps != nullptr; ps = ps->nextQuadrantPS)
+        {
+            const bool shouldCull = shouldTryCullPaintStruct(*ps, viewFlags);
+
+            if (shouldCull)
+            {
+                if (cullPaintStructImage(ps->imageId, viewFlags))
+                {
+                    continue;
+                }
+            }
+
+            drawStruct(zoom, draw, *ps, shouldCull);
+
+            // Draw any children this might have
+            for (const auto* childPs = ps->children; childPs != nullptr; childPs = childPs->children)
+            {
+                const bool shouldCullChild = shouldTryCullPaintStruct(*childPs, viewFlags);
+
+                if (shouldCullChild)
+                {
+                    if (cullPaintStructImage(childPs->imageId, viewFlags))
+                    {
+                        continue;
+                    }
+                }
+
+                drawStruct(zoom, draw, *childPs, shouldCullChild);
+
+                drawAllAttachedStructs(zoom, draw, *childPs, viewFlags);
+            }
+
+            // Draw any attachments to the struct
+            drawAllAttachedStructs(zoom, draw, *ps, viewFlags);
         }
     }
 
@@ -1073,42 +1105,26 @@ namespace OpenLoco::Paint
     void PaintSession::drawStructs(Gfx::DrawingContext& drawingCtx)
     {
         const auto zoom = _zoom;
-
-        for (const auto* ps = _paintHead; ps != nullptr; ps = ps->nextQuadrantPS)
-        {
-            const bool shouldCull = shouldTryCullPaintStruct(*ps, _viewFlags);
-
-            if (shouldCull)
+        drawAllStructs(_paintHead, zoom, _viewFlags, [&](const PaintStruct&, const ImageId& imageId, const ImageId& maskImageId, const Ui::Point& imagePos, bool masked) {
+            if (masked)
             {
-                if (cullPaintStructImage(ps->imageId, _viewFlags))
-                {
-                    continue;
-                }
+                drawingCtx.drawImageMasked(zoom, imagePos, imageId, maskImageId);
             }
-
-            drawStruct(zoom, drawingCtx, *ps, shouldCull);
-
-            // Draw any children this might have
-            for (const auto* childPs = ps->children; childPs != nullptr; childPs = childPs->children)
+            else
             {
-                const bool shouldCullChild = shouldTryCullPaintStruct(*childPs, _viewFlags);
-
-                if (shouldCullChild)
-                {
-                    if (cullPaintStructImage(childPs->imageId, _viewFlags))
-                    {
-                        continue;
-                    }
-                }
-
-                drawStruct(zoom, drawingCtx, *childPs, shouldCullChild);
-
-                drawAllAttachedStructs(zoom, drawingCtx, *childPs, _viewFlags);
+                drawingCtx.drawImage(zoom, imagePos, imageId);
             }
+        });
+    }
 
-            // Draw any attachments to the struct
-            drawAllAttachedStructs(zoom, drawingCtx, *ps, _viewFlags);
-        }
+    void PaintSession::recordStructs(std::vector<PaintRecordedImage>& images) const
+    {
+        drawAllStructs(_paintHead, _zoom, _viewFlags, [&](const PaintStruct& ps, const ImageId& imageId, const ImageId& maskImageId, const Ui::Point& imagePos, bool masked) {
+            if (imageId.hasValue())
+            {
+                images.push_back({ &ps, imageId, maskImageId, imagePos, masked });
+            }
+        });
     }
 
     // 0x0045A60E

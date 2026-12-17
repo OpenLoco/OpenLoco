@@ -4,6 +4,7 @@
 #include "Graphics/RenderTarget.h"
 #include "Logging.h"
 #include "Ui.h"
+#include "Ui/RendererPlugins.h"
 #include "Ui/WindowManager.h"
 
 #include <SDL3/SDL.h>
@@ -273,6 +274,19 @@ namespace OpenLoco::Gfx
     // 0x004C5CFA
     void SoftwareDrawingEngine::render()
     {
+        // A renderer plugin draws from each frame's paint, so the whole screen is painted
+        if (Ui::RendererPlugins::drawsViewport(nullptr))
+        {
+            WindowManager::updateViewports();
+            _invalidationGrid.traverseDirtyCells([](int32_t, int32_t, int32_t, int32_t) {});
+            this->render(Rect(0, 0, Ui::width(), Ui::height()));
+            if (Config::get().showFPS)
+            {
+                Gfx::drawFPS(_ctx);
+            }
+            return;
+        }
+
         // Need to first render the current dirty regions before updating the viewports.
         // This is needed to ensure it will copy the correct pixels when the viewport will be moved.
         renderDirtyRegions();
