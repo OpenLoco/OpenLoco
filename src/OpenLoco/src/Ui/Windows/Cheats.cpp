@@ -155,6 +155,13 @@ namespace OpenLoco::Ui::Windows::Cheats
             }
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+            self.setColour(WindowColour::secondary, skin->windowColour);
+        }
+
         static void switchTab(Window& self, WidgetIndex_t widgetIndex);
     }
 
@@ -416,6 +423,7 @@ namespace OpenLoco::Ui::Windows::Cheats
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -612,6 +620,7 @@ namespace OpenLoco::Ui::Windows::Cheats
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -792,6 +801,7 @@ namespace OpenLoco::Ui::Windows::Cheats
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -920,6 +930,7 @@ namespace OpenLoco::Ui::Windows::Cheats
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -948,10 +959,6 @@ namespace OpenLoco::Ui::Windows::Cheats
         window->currentTab = Common::widx::tab_finances - Common::widx::tab_finances;
         window->holdableWidgets = Finances::holdableWidgets;
         window->initScrollWidgets();
-
-        auto skin = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, skin->windowColour);
 
         return window;
     }

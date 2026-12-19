@@ -594,7 +594,7 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
         return window;
     }
 
-    void applyTheme(Window& window)
+    static void applyTheme(Window& window)
     {
         auto skin = ObjectManager::get<InterfaceSkinObject>();
         window.setColour(WindowColour::primary, skin->windowTitlebarColour);

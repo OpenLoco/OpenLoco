@@ -360,13 +360,17 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
         window->number = enumValue(company);
         window->owner = CompanyManager::getControllingId();
         window->frameNo = 0;
-        auto skin = OpenLoco::ObjectManager::get<InterfaceSkinObject>();
-        if (skin != nullptr)
-        {
-            window->setColour(WindowColour::secondary, skin->windowPlayerColor);
-        }
         setDisabledTransportTabs(*window);
         return window;
+    }
+
+    static void applyTheme(Window& self)
+    {
+        auto* skin = ObjectManager::get<InterfaceSkinObject>();
+        if (skin != nullptr)
+        {
+            self.setColour(WindowColour::secondary, skin->windowPlayerColor);
+        }
     }
 
     // 0x004C1AF7
@@ -2032,6 +2036,7 @@ namespace OpenLoco::Ui::Windows::BuildVehicle
         .draw = draw,
         .drawScroll = drawScroll,
         .keyUp = keyUp,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

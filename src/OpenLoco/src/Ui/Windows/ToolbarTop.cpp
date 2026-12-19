@@ -138,7 +138,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
         _zoomTicks = 0;
     }
 
-    void applyTheme(Window& window)
+    static void applyTheme(Window& window)
     {
         auto* skin = ObjectManager::get<InterfaceSkinObject>();
         if (skin != nullptr)
