@@ -92,9 +92,6 @@ namespace OpenLoco::Ui::Windows::CompanyFaceSelection
             self->initScrollWidgets();
             self->owner = id;
 
-            const auto* skin = ObjectManager::get<InterfaceSkinObject>();
-            self->setColour(WindowColour::secondary, skin->windowPlayerColor);
-
             self->rowCount = static_cast<uint16_t>(_competitorList.size());
             self->rowHover = -1;
             self->object = nullptr;
@@ -115,6 +112,12 @@ namespace OpenLoco::Ui::Windows::CompanyFaceSelection
         {
             _inUseCompetitors.clear();
         }
+    }
+
+    static void applyTheme(Window& self)
+    {
+        const auto* skin = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::secondary, skin->windowPlayerColor);
     }
 
     // 0x004352A4
@@ -359,6 +362,7 @@ namespace OpenLoco::Ui::Windows::CompanyFaceSelection
         .prepareDraw = prepareDraw,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

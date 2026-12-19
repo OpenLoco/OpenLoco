@@ -52,10 +52,13 @@ namespace OpenLoco::Ui::Windows::AboutMusic
 
         window->setWidgets(_widgets);
         window->initScrollWidgets();
+    }
 
-        const auto interface = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, interface->windowOptionsColour);
+    static void applyTheme(Window& self)
+    {
+        const auto* interface = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, interface->windowOptionsColour);
     }
 
     // 0x0043BFB0
@@ -163,6 +166,7 @@ namespace OpenLoco::Ui::Windows::AboutMusic
         .tooltip = tooltip,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

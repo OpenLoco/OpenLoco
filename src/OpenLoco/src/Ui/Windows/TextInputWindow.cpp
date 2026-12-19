@@ -104,27 +104,6 @@ namespace OpenLoco::Ui::Windows::TextInput
         inputSession = Ui::TextInput::InputSession(temp, inputSize);
         inputSession.calculateTextOffset(window->widgets[widx::input].width() - 2);
 
-        caller = *WindowManager::find(_callingWindowType, _callingWindowNumber);
-
-        window->setColour(WindowColour::primary, caller.getColour(WindowColour::primary));
-        window->setColour(WindowColour::secondary, caller.getColour(WindowColour::secondary));
-        window->owner = caller.owner;
-
-        if (caller.type == WindowType::titleMenu)
-        {
-            const InterfaceSkinObject* interface = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-            window->setColour(WindowColour::secondary, interface->windowColour);
-            window->owner = CompanyId::null;
-        }
-
-        if (caller.type == WindowType::timePanel)
-        {
-            const InterfaceSkinObject* interface = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::secondary, interface->windowPlayerColor);
-            window->owner = CompanyManager::getControllingId();
-        }
-
         // TODO: Get the correct type and provide getter/setter.
         window->widgets[widx::title].styleData = enumValue(Widgets::Caption::Style::whiteText);
         if (window->owner != CompanyId::null)
@@ -314,12 +293,39 @@ namespace OpenLoco::Ui::Windows::TextInput
         return true;
     }
 
+    static void applyTheme(Window& self)
+    {
+        const auto& caller = *WindowManager::find(_callingWindowType, _callingWindowNumber);
+        self.setColour(WindowColour::primary, caller.getColour(WindowColour::primary));
+        self.setColour(WindowColour::secondary, caller.getColour(WindowColour::secondary));
+        self.owner = caller.owner;
+
+        const InterfaceSkinObject* interface = ObjectManager::get<InterfaceSkinObject>();
+        if (interface == nullptr)
+        {
+            return;
+        }
+
+        if (caller.type == WindowType::titleMenu)
+        {
+            self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+            self.setColour(WindowColour::secondary, interface->windowColour);
+            self.owner = CompanyId::null;
+        }
+        else if (caller.type == WindowType::timePanel)
+        {
+            self.setColour(WindowColour::secondary, interface->windowPlayerColor);
+            self.owner = CompanyManager::getControllingId();
+        }
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onTick = onTick,
         .prepareDraw = prepareDraw,
         .draw = draw,
         .keyUp = keyUp,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

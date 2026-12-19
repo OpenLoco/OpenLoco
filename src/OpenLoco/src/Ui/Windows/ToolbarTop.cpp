@@ -136,14 +136,17 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
         _defaultPortObjectId = 0;
         _defaultTownObjectId = 0;
         _zoomTicks = 0;
+    }
 
+    static void applyTheme(Window& window)
+    {
         auto* skin = ObjectManager::get<InterfaceSkinObject>();
         if (skin != nullptr)
         {
-            window->setColour(WindowColour::primary, skin->topToolbarPrimaryColour);
-            window->setColour(WindowColour::secondary, skin->topToolbarSecondaryColour);
-            window->setColour(WindowColour::tertiary, skin->topToolbarTertiaryColour);
-            window->setColour(WindowColour::quaternary, skin->topToolbarQuaternaryColour);
+            window.setColour(WindowColour::primary, skin->topToolbarPrimaryColour);
+            window.setColour(WindowColour::secondary, skin->topToolbarSecondaryColour);
+            window.setColour(WindowColour::tertiary, skin->topToolbarTertiaryColour);
+            window.setColour(WindowColour::quaternary, skin->topToolbarQuaternaryColour);
         }
     }
 
@@ -1769,6 +1772,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
         .onTick = onTick,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

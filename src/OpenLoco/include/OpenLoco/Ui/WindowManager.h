@@ -83,6 +83,7 @@ namespace OpenLoco::Ui::WindowManager
     Window* createWindow(WindowType type, Ui::Size size, WindowFlags flags, const WindowEventList& events);
     void dispatchTickAll();
     void dispatchUpdateAll();
+    void dispatchApplyThemeAll();
     void callHandleInputBeginEventOnAllWindows();
     void callHandleInputEndEventOnAllWindows();
     void callViewportRotateEventOnAllWindows();

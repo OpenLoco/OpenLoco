@@ -80,6 +80,13 @@ namespace OpenLoco::Ui::Windows::IndustryList
                 Widgets::Tab(Widx::kTabNewIndustry, { 34, 15 }, { 31, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tooltip_fund_new_industries));
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+            self.setColour(WindowColour::secondary, skin->windowColour);
+        }
+
         static void populateIndustryList(Window& self);
         static void drawTabs(Window& self, Gfx::DrawingContext& drawingCtx);
         static void prepareDraw(Window& self);
@@ -542,6 +549,7 @@ namespace OpenLoco::Ui::Windows::IndustryList
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -583,10 +591,6 @@ namespace OpenLoco::Ui::Windows::IndustryList
 
             window->setSizeBounds(IndustryList::kMinDimensions, IndustryList::kMaxDimensions);
             window->flags |= WindowFlags::resizable;
-
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-            window->setColour(WindowColour::secondary, skin->windowColour);
 
             // 0x00457878 end
 
@@ -1281,6 +1285,7 @@ namespace OpenLoco::Ui::Windows::IndustryList
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

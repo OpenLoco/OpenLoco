@@ -146,10 +146,6 @@ namespace OpenLoco::Ui::Windows::MusicSelection
         window->setWidgets(_widgets);
         window->initScrollWidgets();
 
-        auto interface = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, interface->windowOptionsColour);
-
         window->rowCount = Jukebox::kNumMusicTracks;
         window->rowHover = -1;
 
@@ -382,6 +378,13 @@ namespace OpenLoco::Ui::Windows::MusicSelection
         return args;
     }
 
+    static void applyTheme(Window& self)
+    {
+        auto* interface = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, interface->windowOptionsColour);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onResize = onResize,
@@ -392,6 +395,7 @@ namespace OpenLoco::Ui::Windows::MusicSelection
         .tooltip = tooltip,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

@@ -258,6 +258,13 @@ namespace OpenLoco::Ui::Windows::Options
                 Widgets::Tab(Widx::kTabCompany, { 3 + kTabWidth * 5, 15 }, { kTabWidth, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tooltip_company_options),
                 Widgets::Tab(Widx::kTabMiscellaneous, { 3 + kTabWidth * 6, 15 }, { kTabWidth, 27 }, WindowColour::secondary, ImageIds::tab_miscellaneous, StringIds::tooltip_miscellaneous_options));
         }
+
+        static void applyTheme(Window& self)
+        {
+            auto* interface = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+            self.setColour(WindowColour::secondary, interface->windowOptionsColour);
+        }
     }
 
     namespace Display
@@ -624,6 +631,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1060,6 +1068,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1453,6 +1462,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1934,6 +1944,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2100,6 +2111,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2459,6 +2471,7 @@ namespace OpenLoco::Ui::Windows::Options
             .textInput = textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2860,6 +2873,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2919,10 +2933,6 @@ namespace OpenLoco::Ui::Windows::Options
         window->frameNo = 0;
         window->rowHover = -1;
         window->object = nullptr;
-
-        auto interface = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, interface->windowOptionsColour);
 
         prepareObjectSelectionList();
         populateAvailableCurrencies();

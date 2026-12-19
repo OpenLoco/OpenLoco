@@ -92,10 +92,14 @@ namespace OpenLoco::Ui::Windows::MapToolTip
         {
             window = WindowManager::createWindow(WindowType::mapTooltip, { x, y }, { width, height }, WindowFlags::stickToFront | WindowFlags::transparent | WindowFlags::noBackground, getEvents());
             window->setWidgets(_widgets);
-            auto* skin = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::secondary, skin->mapTooltipObjectColour);
-            window->setColour(WindowColour::tertiary, skin->mapTooltipCargoColour);
         }
+    }
+
+    static void applyTheme(Window& self)
+    {
+        auto* skin = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::secondary, skin->mapTooltipObjectColour);
+        self.setColour(WindowColour::tertiary, skin->mapTooltipCargoColour);
     }
 
     void setOwner(CompanyId company)
@@ -161,6 +165,7 @@ namespace OpenLoco::Ui::Windows::MapToolTip
     static constexpr WindowEventList kEvents = {
         .onTick = tick,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

@@ -1368,6 +1368,7 @@ namespace OpenLoco::Ui::Windows::Construction::Station
         .onToolAbort = onToolAbort,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = Common::applyTheme,
     };
 
     const WindowEventList& getEvents()

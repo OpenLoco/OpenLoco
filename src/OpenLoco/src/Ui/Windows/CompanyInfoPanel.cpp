@@ -169,14 +169,17 @@ namespace OpenLoco::Ui::Windows::CompanyInfoPanel
         window->var_854 = 0;
         window->initScrollWidgets();
 
-        auto skin = ObjectManager::get<InterfaceSkinObject>();
+        return window;
+    }
+
+    static void applyTheme(Window& self)
+    {
+        auto* skin = ObjectManager::get<InterfaceSkinObject>();
         if (skin != nullptr)
         {
-            window->setColour(WindowColour::primary, AdvancedColour(skin->companyInfoPanelColour).translucent());
-            window->setColour(WindowColour::secondary, AdvancedColour(skin->companyInfoPanelColour).translucent());
+            self.setColour(WindowColour::primary, AdvancedColour(skin->companyInfoPanelColour).translucent());
+            self.setColour(WindowColour::secondary, AdvancedColour(skin->companyInfoPanelColour).translucent());
         }
-
-        return window;
     }
 
     // 0x004393E7
@@ -375,6 +378,7 @@ namespace OpenLoco::Ui::Windows::CompanyInfoPanel
         .cursor = onCursor,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

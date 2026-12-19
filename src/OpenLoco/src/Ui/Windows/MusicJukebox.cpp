@@ -310,6 +310,13 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         WindowManager::invalidateWidget(self.type, self.number, self.currentTab + 4);
     }
 
+    static void applyTheme(Window& self)
+    {
+        auto* interface = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, interface->windowOptionsColour);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
@@ -317,6 +324,7 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         .onTick = onTick,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     // 0x004BF823
@@ -340,10 +348,6 @@ namespace OpenLoco::Ui::Windows::MusicJukebox
         window->frameNo = 0;
         window->rowHover = -1;
         window->object = nullptr;
-
-        auto interface = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, interface->windowOptionsColour);
 
         window->holdableWidgets = 0;
         window->eventHandlers = &kEvents;

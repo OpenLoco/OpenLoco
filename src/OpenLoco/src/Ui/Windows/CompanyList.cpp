@@ -92,6 +92,13 @@ namespace OpenLoco::Ui::Windows::CompanyList
                 Widgets::Tab(Widx::kTabSpeedRecords, { 189, 15 }, { 31, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tab_speed_records));
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+            self.setColour(WindowColour::secondary, skin->windowColour);
+        }
+
         static void onMouseUp(Window& self, WidgetIndex_t widgetIndex, [[maybe_unused]] const WidgetId id);
         static void onTick(Window& self);
         static void prepareDraw(Window& self);
@@ -532,6 +539,7 @@ namespace OpenLoco::Ui::Windows::CompanyList
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -568,10 +576,6 @@ namespace OpenLoco::Ui::Windows::CompanyList
             window->rowHover = -1;
 
             Common::populateCompanyList(*window);
-
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-            window->setColour(WindowColour::secondary, skin->windowColour);
 
             window->var_854 = 0;
         }
@@ -698,6 +702,7 @@ namespace OpenLoco::Ui::Windows::CompanyList
             .onTick = Common::onTick,
             .prepareDraw = Common::prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -786,6 +791,7 @@ namespace OpenLoco::Ui::Windows::CompanyList
             .onTick = Common::onTick,
             .prepareDraw = Common::prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -874,6 +880,7 @@ namespace OpenLoco::Ui::Windows::CompanyList
             .onTick = Common::onTick,
             .prepareDraw = Common::prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -962,6 +969,7 @@ namespace OpenLoco::Ui::Windows::CompanyList
             .onTick = Common::onTick,
             .prepareDraw = Common::prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1217,6 +1225,7 @@ namespace OpenLoco::Ui::Windows::CompanyList
             .onTick = Common::onTick,
             .prepareDraw = Common::prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1315,6 +1324,7 @@ namespace OpenLoco::Ui::Windows::CompanyList
             .onTick = Common::onTick,
             .prepareDraw = Common::prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

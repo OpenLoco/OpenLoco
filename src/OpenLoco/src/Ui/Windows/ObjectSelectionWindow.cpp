@@ -572,10 +572,6 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
             ObjectManager::loadTemporaryObject(objIndex.object._header);
         }
 
-        auto skin = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, skin->windowColour);
-
         inputSession = Ui::TextInput::InputSession();
         inputSession.calculateTextOffset(widgets[widx::textInput].width());
 
@@ -596,6 +592,13 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
         }
 
         return window;
+    }
+
+    static void applyTheme(Window& window)
+    {
+        auto skin = ObjectManager::get<InterfaceSkinObject>();
+        window.setColour(WindowColour::primary, skin->windowTitlebarColour);
+        window.setColour(WindowColour::secondary, skin->windowColour);
     }
 
     // 0x00472A20
@@ -1662,7 +1665,9 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
             WindowManager::setCurrentModalType(WindowType::undefined);
             SceneManager::unsetPauseFlag(PauseFlags::objectSelection);
         }
+
         ObjectManager::freeSelectionList();
+        WindowManager::dispatchApplyThemeAll();
     }
 
     // 0x00473A04
@@ -1719,6 +1724,7 @@ namespace OpenLoco::Ui::Windows::ObjectSelectionWindow
         .draw = draw,
         .drawScroll = drawScroll,
         .keyUp = keyUp,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

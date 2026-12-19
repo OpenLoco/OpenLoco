@@ -433,9 +433,6 @@ namespace OpenLoco::Ui::Windows::VehicleList
         self->owner = companyId;
         self->frameNo = 0;
 
-        auto skin = ObjectManager::get<InterfaceSkinObject>();
-        self->setColour(WindowColour::secondary, skin->windowPlayerColor);
-
         disableUnavailableVehicleTypes(*self);
 
         return self;
@@ -1178,6 +1175,12 @@ namespace OpenLoco::Ui::Windows::VehicleList
         self.widgets[widx::status_bar].right = self.width - kResizeHandleSize - 1;
     }
 
+    static void applyTheme(Window& self)
+    {
+        auto* skin = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::secondary, skin->windowPlayerColor);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onResize = onResize,
@@ -1194,6 +1197,7 @@ namespace OpenLoco::Ui::Windows::VehicleList
         .prepareDraw = prepareDraw,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

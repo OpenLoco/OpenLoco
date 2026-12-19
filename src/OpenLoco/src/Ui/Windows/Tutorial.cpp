@@ -46,13 +46,6 @@ namespace OpenLoco::Ui::Windows::Tutorial
         window->setWidgets(widgets);
         window->initScrollWidgets();
 
-        auto skin = ObjectManager::get<InterfaceSkinObject>();
-        if (skin != nullptr)
-        {
-            window->setColour(WindowColour::primary, AdvancedColour(skin->mapTooltipObjectColour).translucent());
-            window->setColour(WindowColour::secondary, AdvancedColour(skin->mapTooltipCargoColour).translucent());
-        }
-
         return window;
     }
 
@@ -86,9 +79,20 @@ namespace OpenLoco::Ui::Windows::Tutorial
         tr.drawStringCentred(point, Colour::black, StringIds::tutorial_control);
     }
 
+    static void applyTheme(Window& self)
+    {
+        auto* skin = ObjectManager::get<InterfaceSkinObject>();
+        if (skin != nullptr)
+        {
+            self.setColour(WindowColour::primary, AdvancedColour(skin->mapTooltipObjectColour).translucent());
+            self.setColour(WindowColour::secondary, AdvancedColour(skin->mapTooltipCargoColour).translucent());
+        }
+    }
+
     static constexpr WindowEventList kEvents = {
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

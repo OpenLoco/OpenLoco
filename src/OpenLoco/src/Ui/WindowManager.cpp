@@ -798,6 +798,8 @@ namespace OpenLoco::Ui::WindowManager
         auto* newWindow = &_windows[dstIndex];
         newWindow->invalidate();
 
+        newWindow->callApplyTheme();
+
         return newWindow;
     }
 
@@ -911,6 +913,13 @@ namespace OpenLoco::Ui::WindowManager
     {
         std::for_each(_windows.rbegin(), _windows.rend(), [](auto& w) {
             w.callUpdate();
+        });
+    }
+
+    void dispatchApplyThemeAll()
+    {
+        std::for_each(_windows.rbegin(), _windows.rend(), [](auto& w) {
+            w.callApplyTheme();
         });
     }
 

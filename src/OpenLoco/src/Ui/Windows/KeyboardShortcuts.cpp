@@ -101,10 +101,6 @@ namespace OpenLoco::Ui::Windows::KeyboardShortcuts
         window->setWidgets(_widgets);
         window->initScrollWidgets();
 
-        auto skin = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, skin->windowOptionsColour);
-
         repopulateShortcutList();
         window->rowCount = static_cast<int16_t>(_shortcutList.size());
         window->rowHover = -1;
@@ -112,6 +108,13 @@ namespace OpenLoco::Ui::Windows::KeyboardShortcuts
         window->setSizeBounds(kWindowSize, kMaxWindowSize);
 
         return *window;
+    }
+
+    static void applyTheme(Window& self)
+    {
+        auto* skin = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, skin->windowOptionsColour);
     }
 
     // 0x004BE726
@@ -356,6 +359,7 @@ namespace OpenLoco::Ui::Windows::KeyboardShortcuts
         .tooltip = tooltip,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()
