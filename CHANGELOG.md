@@ -1,3 +1,7 @@
+26.12+ (???)
+------------------------------------------------------------------------
+- Change: [#4009] Correct typos and leftover English phrases in the Korean localisation.
+
 26.12 (2026-12-06)
 ------------------------------------------------------------------------
 - Feature: [#3979] The company and time panels can now be placed next to the top toolbar when centred.
