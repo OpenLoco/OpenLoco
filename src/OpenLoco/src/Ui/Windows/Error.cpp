@@ -156,9 +156,6 @@ namespace OpenLoco::Ui::Windows::Error
                 error->setWidgets(Error::widgets);
             }
 
-            error->setColour(WindowColour::primary, AdvancedColour(Colour::mutedDarkRed).translucent());
-            error->setColour(WindowColour::secondary, AdvancedColour(Colour::mutedDarkRed).translucent());
-
             error->widgets[Error::widx::frame].right = frameWidth;
             error->widgets[Error::widx::frame].bottom = frameHeight;
             error->var_846 = 0;
@@ -242,9 +239,16 @@ namespace OpenLoco::Ui::Windows::Error
             }
         }
 
+        static void applyTheme(Window& self)
+        {
+            self.setColour(WindowColour::primary, AdvancedColour(Colour::mutedDarkRed).translucent());
+            self.setColour(WindowColour::secondary, AdvancedColour(Colour::mutedDarkRed).translucent());
+        }
+
         static constexpr WindowEventList kEvents = {
             .onPeriodicTick = onPeriodicTick,
             .draw = draw,
+            .applyTheme = applyTheme,
         };
 
         static const WindowEventList& getEvents()

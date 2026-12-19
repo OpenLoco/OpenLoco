@@ -125,10 +125,6 @@ namespace OpenLoco::Ui::Windows::Debug
         chkbox4.activated = true;
         chkbox4.disabled = true;
 
-        const auto interface = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, interface->windowOptionsColour);
-
         return window;
     }
 
@@ -184,10 +180,18 @@ namespace OpenLoco::Ui::Windows::Debug
         }
     }
 
+    static void applyTheme(Window& self)
+    {
+        const auto* interface = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, interface->windowOptionsColour);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onTick = onTick,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

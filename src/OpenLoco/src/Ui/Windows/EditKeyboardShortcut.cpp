@@ -65,10 +65,6 @@ namespace OpenLoco::Ui::Windows::EditKeyboardShortcut
         window->setWidgets(_widgets);
         window->initScrollWidgets();
 
-        const auto skin = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, skin->windowOptionsColour);
-
         return window;
     }
 
@@ -164,12 +160,20 @@ namespace OpenLoco::Ui::Windows::EditKeyboardShortcut
         return true;
     }
 
+    static void applyTheme(Window& self)
+    {
+        const auto* skin = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, skin->windowOptionsColour);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onTick = onTick,
         .prepareDraw = prepareDraw,
         .draw = draw,
         .keyUp = onKeyUp,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()
