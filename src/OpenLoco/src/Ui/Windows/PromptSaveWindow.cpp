@@ -74,7 +74,6 @@ namespace OpenLoco::Ui::Windows::PromptSaveWindow
 
             window->setWidgets(_widgets);
             window->initScrollWidgets();
-            window->setColour(WindowColour::primary, AdvancedColour(Colour::mutedDarkRed).translucent());
             window->flags |= Ui::WindowFlags::transparent;
 
             SceneManager::setPauseFlag(PauseFlags::promptSave);
@@ -158,10 +157,16 @@ namespace OpenLoco::Ui::Windows::PromptSaveWindow
         SceneManager::unsetPauseFlag(PauseFlags::promptSave);
     }
 
+    static void applyTheme(Window& self)
+    {
+        self.setColour(WindowColour::primary, AdvancedColour(Colour::mutedDarkRed).translucent());
+    }
+
     static constexpr WindowEventList kEvents = {
         .onClose = onClose,
         .onMouseUp = onMouseUp,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

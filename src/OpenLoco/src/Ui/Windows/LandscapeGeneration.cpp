@@ -241,6 +241,13 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             window.callPrepareDraw();
             WindowManager::invalidateWidget(WindowType::landscapeGeneration, window.number, window.currentTab + widx::tab_options);
         }
+
+        static void applyTheme(Window& self)
+        {
+            auto* interface = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+            self.setColour(WindowColour::secondary, interface->windowTerraFormColour);
+        }
     }
 
     namespace Options
@@ -532,6 +539,7 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             .onTick = Common::tick,
             .prepareDraw = prepareDraw,
             .draw = Common::draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -563,10 +571,6 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             window->currentTab = 0;
             window->frameNo = 0;
             window->rowHover = -1;
-
-            auto interface = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-            window->setColour(WindowColour::secondary, interface->windowTerraFormColour);
         }
         // End of 0x0043DAEA
 
@@ -955,6 +959,7 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             .prepareDraw = prepareDraw,
             .draw = Common::draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1196,6 +1201,7 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             .onTick = Common::tick,
             .prepareDraw = prepareDraw,
             .draw = Common::draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1476,6 +1482,7 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             .onTick = Common::tick,
             .prepareDraw = prepareDraw,
             .draw = Common::draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1604,6 +1611,7 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             .onTick = Common::tick,
             .prepareDraw = prepareDraw,
             .draw = Common::draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1715,6 +1723,7 @@ namespace OpenLoco::Ui::Windows::LandscapeGeneration
             .onTick = Common::tick,
             .prepareDraw = prepareDraw,
             .draw = Common::draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

@@ -68,6 +68,12 @@ namespace OpenLoco::Ui::Windows::MessageWindow
                 Widgets::Tab(Widx::kTabSettings, { 34, 15 }, { 31, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tooltip_message_options));
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::secondary, skin->windowPlayerColor);
+        }
+
         static void prepareDraw(Window& self);
         static void switchTab(Window& self, WidgetIndex_t widgetIndex);
         static void onTick(Window& self);
@@ -294,6 +300,7 @@ namespace OpenLoco::Ui::Windows::MessageWindow
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -340,8 +347,6 @@ namespace OpenLoco::Ui::Windows::MessageWindow
             window->flags |= WindowFlags::resizable;
 
             window->owner = CompanyManager::getControllingId();
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::secondary, skin->windowPlayerColor);
 
             window->setSize(Messages::kMinWindowSize);
         }
@@ -588,6 +593,7 @@ namespace OpenLoco::Ui::Windows::MessageWindow
             .onTick = Common::onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

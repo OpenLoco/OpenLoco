@@ -80,10 +80,6 @@ namespace OpenLoco::Ui::Windows::ObjectLoadError
         window->setWidgets(_widgets);
         window->initScrollWidgets();
 
-        auto interface = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, interface->windowOptionsColour);
-
         window->rowCount = static_cast<uint16_t>(_loadErrorObjectsList.size());
         window->rowHover = -1;
 
@@ -283,6 +279,13 @@ namespace OpenLoco::Ui::Windows::ObjectLoadError
         return args;
     }
 
+    static void applyTheme(Window& self)
+    {
+        auto* interface = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, interface->windowOptionsColour);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .getScrollSize = getScrollSize,
@@ -290,6 +293,7 @@ namespace OpenLoco::Ui::Windows::ObjectLoadError
         .tooltip = tooltip,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()
