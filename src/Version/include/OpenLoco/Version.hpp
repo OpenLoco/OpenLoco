@@ -48,22 +48,6 @@
 
 namespace OpenLoco::Version
 {
-#ifndef OPENLOCO_VERSION_TAG
-#    define OPENLOCO_VERSION_TAG "unknown"
-#endif
-
-#ifndef OPENLOCO_BRANCH
-#    define OPENLOCO_BRANCH "unknown"
-#endif
-
-#ifndef OPENLOCO_COMMIT_SHA1_SHORT
-#    define OPENLOCO_COMMIT_SHA1_SHORT "unknown"
-#endif
-
-    constexpr const char* kVersionTag = OPENLOCO_VERSION_TAG;
-    constexpr const char* kBranch = OPENLOCO_BRANCH;
-    constexpr const char* kCommitSha1Short = OPENLOCO_COMMIT_SHA1_SHORT;
-
     static const char kVersion[] = OPENLOCO_NAME ", "
         #ifdef OPENLOCO_VERSION_TAG
             OPENLOCO_VERSION_TAG
