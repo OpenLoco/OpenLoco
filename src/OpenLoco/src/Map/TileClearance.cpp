@@ -1,4 +1,5 @@
 #include "Map/TileClearance.h"
+#include "Economy/Currency.h"
 #include "Economy/Economy.h"
 #include "GameCommands/Buildings/RemoveBuilding.h"
 #include "GameCommands/GameCommands.h"
@@ -6,24 +7,32 @@
 #include "Localisation/StringIds.h"
 #include "Map/BuildingElement.h"
 #include "Map/IndustryElement.h"
+#include "Map/QuarterTile.h"
 #include "Map/RoadElement.h"
-#include "Map/SignalElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
 #include "Map/TreeElement.h"
-#include "Map/WallElement.h"
 #include "Objects/BuildingObject.h"
-#include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
 #include "Objects/TrackObject.h"
 #include "Objects/TreeObject.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
 #include "Scenario/ScenarioOptions.h"
+#include "Types.hpp"
+#include "World/Company.h"
 #include "World/CompanyManager.h"
-#include "World/IndustryManager.h"
+#include "World/Industry.h"
 #include "World/Station.h"
+#include <array>
+#include <cstdint>
+#include <functional>
 
 using OpenLoco::World::TileManager::ElementPositionFlags;
 
@@ -383,7 +392,7 @@ namespace OpenLoco::World::TileClearance
     static bool canConstructAtWithClear(const World::Pos2& pos, uint8_t baseZ, uint8_t clearZ, const QuarterTile& qt, BuildingCollisionType flags, const std::function<ClearFuncResult(TileElementEntry& el)>& clearFunc)
     {
         _constructAtElementPositionFlags = ElementPositionFlags::aboveGround;
-        if (!drawableCoords(pos))
+        if (!World::TileManager::drawableCoords(pos))
         {
             GameCommands::setErrorText(StringIds::off_edge_of_map);
             return false;

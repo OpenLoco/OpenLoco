@@ -1,6 +1,15 @@
 #pragma once
 
-#include "Tile.h"
+#include "OpenLoco/Engine/World.hpp"
+#include <cassert>
+#include <cstdint>
+#include <iterator>
+
+namespace OpenLoco::World::TileManager
+{
+    int32_t getMapWidth();
+    int32_t getMapHeight();
+}
 
 namespace OpenLoco::World
 {
@@ -17,14 +26,15 @@ namespace OpenLoco::World
         {
         }
         Pos2 current() const { return _pos; }
+        Pos2& currentPos() { return _pos; }
         Pos2 next()
         {
             _pos.x += kTileSize;
-            if (_pos.x >= kMapWidth - 1)
+            if (_pos.x >= TileManager::getMapWidth() - 1)
             {
                 _pos.x = 0;
                 _pos.y += kTileSize;
-                if (_pos.y >= kMapHeight - 1)
+                if (_pos.y >= TileManager::getMapHeight() - 1)
                 {
                     _pos.y = 0;
                 }

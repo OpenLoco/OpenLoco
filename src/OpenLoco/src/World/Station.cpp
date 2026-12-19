@@ -1,8 +1,10 @@
 #include "World/Station.h"
-#include "Graphics/Gfx.h"
+#include "Graphics/Colour.h"
+#include "Graphics/DrawingContext.h"
+#include "Graphics/Font.h"
+#include "Graphics/ImageId.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
-#include "Graphics/SoftwareDrawingContext.h"
 #include "Graphics/TextRenderer.h"
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/Formatting.h"
@@ -12,30 +14,53 @@
 #include "Map/RoadElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Map/Track/TrackData.h"
 #include "Map/TrackElement.h"
+#include "Message.h"
 #include "MessageManager.h"
 #include "Objects/AirportObject.h"
 #include "Objects/BridgeObject.h"
 #include "Objects/BuildingObject.h"
 #include "Objects/CargoObject.h"
 #include "Objects/IndustryObject.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
 #include "Objects/RoadStationObject.h"
 #include "Objects/TrackObject.h"
 #include "Objects/TrainStationObject.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Bound.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Random.h"
+#include "S5/Limits.h"
+#include "Speed.hpp"
+#include "Types.hpp"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
+#include "Viewport.hpp"
 #include "ViewportManager.h"
+#include "World/Company.h"
 #include "World/CompanyManager.h"
-#include "World/IndustryManager.h"
+#include "World/Industry.h"
 #include "World/StationManager.h"
 #include "World/TownManager.h"
-#include <OpenLoco/Math/Bound.hpp>
+#include "ZoomLevel.hpp"
 #include <algorithm>
+#include <array>
 #include <cassert>
+#include <cstdint>
+#include <iterator>
+#include <optional>
+#include <vector>
 
 using namespace OpenLoco::World;
 using namespace OpenLoco::Ui;
@@ -49,35 +74,41 @@ namespace OpenLoco
 
     struct CargoMap
     {
-        std::array<uint8_t, kMapSize> data = {};
+        std::vector<uint8_t> data;
 
-        void reset()
+        // The map size is not known at static initialisation time (and can change), so the buffer
+        // is sized lazily on first use and whenever the map size changes.
+        void ensureSize()
         {
-            data.fill(0);
+            const auto mapSize = World::TileManager::getMapSize();
+            if (data.size() != mapSize)
+            {
+                data.assign(mapSize, 0);
+            }
         }
 
         bool mapHas1(const tile_coord_t x, const tile_coord_t y) const
         {
-            return (data[y * kMapColumns + x] & (1 << enumValue(CatchmentFlags::flag_0))) != 0;
+            return (data[y * World::TileManager::getMapColumns() + x] & (1 << enumValue(CatchmentFlags::flag_0))) != 0;
         }
         bool mapHas2(const tile_coord_t x, const tile_coord_t y) const
         {
-            return (data[y * kMapColumns + x] & (1 << enumValue(CatchmentFlags::flag_1))) != 0;
+            return (data[y * World::TileManager::getMapColumns() + x] & (1 << enumValue(CatchmentFlags::flag_1))) != 0;
         }
 
         void mapRemove2(const tile_coord_t x, const tile_coord_t y)
         {
-            data[y * kMapColumns + x] &= ~(1 << enumValue(CatchmentFlags::flag_1));
+            data[y * World::TileManager::getMapColumns() + x] &= ~(1 << enumValue(CatchmentFlags::flag_1));
         }
 
         void setTile(const tile_coord_t x, const tile_coord_t y, const CatchmentFlags flag)
         {
-            data[y * kMapColumns + x] |= (1 << enumValue(flag));
+            data[y * World::TileManager::getMapColumns() + x] |= (1 << enumValue(flag));
         }
 
         void resetTile(const tile_coord_t x, const tile_coord_t y, const CatchmentFlags flag)
         {
-            data[y * kMapColumns + x] &= ~(1 << enumValue(flag));
+            data[y * World::TileManager::getMapColumns() + x] &= ~(1 << enumValue(flag));
         }
 
         void setTileRegion(tile_coord_t x, tile_coord_t y, int16_t xTileCount, int16_t yTileCount, const CatchmentFlags flag)
@@ -265,6 +296,7 @@ namespace OpenLoco
     // 0x00492026
     static uint32_t doCalcAcceptedCargo(const Station* station, CargoSearchState& cargoSearchState)
     {
+        _cargoMap.ensureSize();
         cargoSearchState.resetScores();
         cargoSearchState.resetProducedCargoTypes();
 
@@ -308,9 +340,9 @@ namespace OpenLoco
             cargoSearchState.filter(~0U);
         }
 
-        for (tile_coord_t ty = 0; ty < kMapColumns; ty++)
+        for (tile_coord_t ty = 0; ty < World::TileManager::getMapColumns(); ty++)
         {
-            for (tile_coord_t tx = 0; tx < kMapRows; tx++)
+            for (tile_coord_t tx = 0; tx < World::TileManager::getMapRows(); tx++)
             {
                 if (_cargoMap.mapHas2(tx, ty))
                 {
@@ -543,7 +575,8 @@ namespace OpenLoco
     // catchment flag should not be shifted (1, 2, 3, 4) and NOT (1 << 0, 1 << 1)
     void setCatchmentDisplay(const Station* station, const CatchmentFlags catchmentFlag)
     {
-        _cargoMap.resetTileRegion(0, 0, kMapColumns, kMapRows, catchmentFlag);
+        _cargoMap.ensureSize();
+        _cargoMap.resetTileRegion(0, 0, World::TileManager::getMapColumns(), World::TileManager::getMapRows(), catchmentFlag);
 
         if (station == nullptr)
         {
@@ -615,6 +648,7 @@ namespace OpenLoco
 
     bool isWithinCatchmentDisplay(const World::Pos2 pos)
     {
+        _cargoMap.ensureSize();
         const auto tilePos = World::toTileSpace(pos);
         return _cargoMap.mapHas1(tilePos.x, tilePos.y);
     }
@@ -1050,16 +1084,17 @@ namespace OpenLoco
     // 0x00491EDC
     static void setStationCatchmentRegion(TilePos2 minPos, TilePos2 maxPos, const CatchmentFlags flag)
     {
-        minPos.x = std::max(minPos.x, static_cast<coord_t>(0));
-        minPos.y = std::max(minPos.y, static_cast<coord_t>(0));
-        maxPos.x = std::min(maxPos.x, static_cast<coord_t>(kMapColumns - 1));
-        maxPos.y = std::min(maxPos.y, static_cast<coord_t>(kMapRows - 1));
+        minPos.x = std::max(minPos.x, static_cast<tile_coord_t>(0));
+        minPos.y = std::max(minPos.y, static_cast<tile_coord_t>(0));
+        maxPos.x = std::min(maxPos.x, static_cast<tile_coord_t>(World::TileManager::getMapColumns() - 1));
+        maxPos.y = std::min(maxPos.y, static_cast<tile_coord_t>(World::TileManager::getMapRows() - 1));
 
         maxPos.x -= minPos.x;
         maxPos.y -= minPos.y;
         maxPos.x++;
         maxPos.y++;
 
+        _cargoMap.ensureSize();
         _cargoMap.setTileRegion(minPos.x, minPos.y, maxPos.x, maxPos.y, flag);
     }
 

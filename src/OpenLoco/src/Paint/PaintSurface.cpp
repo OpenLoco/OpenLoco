@@ -1,7 +1,8 @@
 #include "Paint/PaintSurface.h"
 #include "Config.h"
+#include "Graphics/Colour.h"
+#include "Graphics/ImageId.h"
 #include "Graphics/ImageIds.h"
-#include "Graphics/RenderTarget.h"
 #include "Map/MapSelection.h"
 #include "Map/RoadElement.h"
 #include "Map/SurfaceElement.h"
@@ -16,12 +17,21 @@
 #include "Objects/SnowObject.h"
 #include "Objects/TunnelObject.h"
 #include "Objects/WaterObject.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/World.hpp"
 #include "Paint/Paint.h"
 #include "Paint/PaintTileDecorations.h"
 #include "Ui/ViewportInteraction.h"
+#include "Viewport.hpp"
 #include "World/IndustryManager.h"
 #include "World/Station.h"
-#include <OpenLoco/Core/Numerics.hpp>
+#include "ZoomLevel.hpp"
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <optional>
 
 namespace OpenLoco::Paint
 {
@@ -1421,7 +1431,7 @@ namespace OpenLoco::Paint
         const auto& offset = kNeighbourOffsets[rotation][TDirection];
         const auto position = session.getSpritePosition() + offset;
 
-        if (!World::validCoords(position))
+        if (!World::TileManager::validCoords(position))
         {
             return {};
         }

@@ -2,44 +2,62 @@
 #include "Audio/Audio.h"
 #include "Config.h"
 #include "Date.h"
+#include "Economy/Currency.h"
 #include "Economy/Economy.h"
-#include "Effects/Effect.h"
+#include "Economy/Expenditures.h"
 #include "Effects/SmokeEffect.h"
+#include "Entities/Entity.h"
 #include "Entities/EntityManager.h"
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Vehicles/VehicleChangeRunningMode.h"
 #include "GameCommands/Vehicles/VehicleSell.h"
 #include "GameState.h"
-#include "Graphics/Gfx.h"
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
 #include "Map/RoadElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
+#include "Map/TileElementEntry.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Map/Track/SubpositionData.h"
 #include "Map/Track/Track.h"
 #include "Map/Track/TrackData.h"
 #include "Map/TrackElement.h"
+#include "Message.h"
 #include "MessageManager.h"
 #include "Objects/AirportObject.h"
 #include "Objects/CargoObject.h"
 #include "Objects/DockObject.h"
 #include "Objects/IndustryObject.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
 #include "Objects/RoadStationObject.h"
 #include "Objects/TrackObject.h"
 #include "Objects/VehicleObject.h"
+#include "OpenLoco/Audio/AudioChannel.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Bound.hpp"
+#include "OpenLoco/Math/Trigonometry.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Random.h"
 #include "Scenario/ScenarioManager.h"
 #include "SceneManager.h"
+#include "Speed.hpp"
 #include "Tutorial.h"
+#include "Types.hpp"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Vehicles/OrderManager.h"
 #include "Vehicles/Orders.h"
 #include "Vehicles/RoutingManager.h"
+#include "Vehicles/Vehicle.h"
 #include "Vehicles/Vehicle1.h"
 #include "Vehicles/Vehicle2.h"
 #include "Vehicles/VehicleBody.h"
@@ -47,17 +65,27 @@
 #include "Vehicles/VehicleManager.h"
 #include "Vehicles/VehicleTail.h"
 #include "ViewportManager.h"
+#include "World/Company.h"
+#include "World/CompanyAi/CompanyAi.h"
 #include "World/CompanyManager.h"
 #include "World/CompanyRecords.h"
 #include "World/IndustryManager.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
 #include "World/TownManager.h"
-
-#include <OpenLoco/Math/Bound.hpp>
-#include <OpenLoco/Math/Trigonometry.hpp>
+#include <algorithm>
+#include <array>
+#include <bit>
 #include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <iterator>
+#include <limits>
 #include <numeric>
 #include <optional>
+#include <sfl/static_vector.hpp>
+#include <stdexcept>
+#include <utility>
 
 using namespace OpenLoco::Literals;
 using namespace OpenLoco::World;
@@ -3748,7 +3776,7 @@ namespace OpenLoco::Vehicles
     static PathFindingResult waterPathfindToTarget(const World::TilePos2 tilePos, const MicroZ waterMicroZ, const World::TilePos2 targetOrderPos, const NearbyBoats& nearbyVehicles, uint8_t cost, const PathFindingResult& bestResult)
     {
         PathFindingResult result = bestResult;
-        if (!validCoords(tilePos))
+        if (!World::TileManager::validCoords(tilePos))
         {
             return result;
         }

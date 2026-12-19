@@ -7,33 +7,62 @@
 #include "GameCommands/Terraform/LowerLand.h"
 #include "GameCommands/Terraform/RaiseLand.h"
 #include "GameState.h"
+#include "Graphics/Colour.h"
+#include "Graphics/DrawingContext.h"
+#include "Graphics/Font.h"
 #include "Graphics/RenderTarget.h"
 #include "Graphics/TextRenderer.h"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
 #include "Map/BuildingElement.h"
+#include "Map/MapSelection.h"
+#include "Map/QuarterTile.h"
 #include "Map/RoadElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
+#include "Map/TileClearance.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Map/Track/Track.h"
 #include "Map/Track/TrackData.h"
 #include "Map/TreeElement.h"
 #include "Objects/BuildingObject.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/ObjectUtils.h"
 #include "Objects/RoadObject.h"
 #include "Objects/RoadStationObject.h"
 #include "Objects/StreetLightObject.h"
+#include "Objects/VehicleObject.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Random.h"
+#include "S5/Limits.h"
+#include "Types.hpp"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Vehicles/Vehicle.h"
 #include "ViewportManager.h"
+#include "World/Industry.h"
 #include "World/TownManager.h"
-#include <OpenLoco/Core/Numerics.hpp>
+#include "ZoomLevel.hpp"
 #include <algorithm>
+#include <array>
 #include <bit>
+#include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <iterator>
+#include <limits>
+#include <optional>
+#include <sfl/static_vector.hpp>
+#include <string.h>
 
 using namespace OpenLoco::World;
 
@@ -342,7 +371,7 @@ namespace OpenLoco
     // return : flags Carry == found road
     static bool sub_498D21(const World::Pos3 pos, const uint8_t rotation)
     {
-        if (!World::validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             return false;
         }
@@ -529,7 +558,7 @@ namespace OpenLoco
     // return : flags Carry == found road
     static bool sub_498D9A(const World::Pos3 pos, uint8_t edge)
     {
-        if (!World::validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             return false;
         }
@@ -640,7 +669,7 @@ namespace OpenLoco
         for (auto& offset : offsets)
         {
             const auto loc = World::Pos2{ pos } + offset.pos;
-            if (!World::validCoords(loc))
+            if (!World::TileManager::validCoords(loc))
             {
                 continue;
             }
@@ -657,7 +686,7 @@ namespace OpenLoco
         for (auto& offset : offsets)
         {
             const auto loc = World::Pos2{ pos } + offset.pos;
-            if (!World::validCoords(loc))
+            if (!World::TileManager::validCoords(loc))
             {
                 return 0;
             }
@@ -1151,7 +1180,7 @@ namespace OpenLoco
             }
 
             bridgePos += World::Pos3{ World::kRotationOffset[rotation], 0 };
-            if (!World::validCoords(bridgePos))
+            if (!World::TileManager::validCoords(bridgePos))
             {
                 return false;
             }
@@ -1189,7 +1218,7 @@ namespace OpenLoco
     // 0x004986EA
     static void appendToRoadEnd(Town& town, const World::Pos3 pos, const uint8_t rotation, const uint8_t roadObjectId, const uint32_t iteration, const bool isOnBridge)
     {
-        if (!World::validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             return;
         }
@@ -1502,7 +1531,7 @@ namespace OpenLoco
         for (auto& offset : kSquareSearchRange<9>)
         {
             const World::Pos2 pos = World::toWorldSpace(offset) + centre;
-            if (World::validCoords(pos))
+            if (World::TileManager::validCoords(pos))
             {
                 if (!predicate(pos))
                 {

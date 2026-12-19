@@ -4,31 +4,47 @@
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Town/CreateTown.h"
 #include "GameState.h"
+#include "Graphics/Colour.h"
 #include "Input.h"
 #include "Localisation/StringIds.h"
+#include "Map/MapGenerator/HeightMap.h"
 #include "Map/MapGenerator/OriginalTerrainGenerator.h"
 #include "Map/MapGenerator/PngTerrainGenerator.h"
 #include "Map/MapGenerator/SimplexTerrainGenerator.h"
 #include "Map/SurfaceElement.h"
 #include "Map/Tile.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Map/Tree.h"
 #include "Map/TreeElement.h"
 #include "Objects/BuildingObject.h"
-#include "Objects/HillShapesObject.h"
 #include "Objects/IndustryObject.h"
 #include "Objects/LandObject.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
 #include "Random.h"
 #include "Scenario/Scenario.h"
 #include "Scenario/ScenarioOptions.h"
+#include "Types.hpp"
 #include "Ui/ProgressBar.h"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
+#include "World/IndustryManager.h"
 #include "World/TownManager.h"
+#include <algorithm>
+#include <array>
 #include <cassert>
+#include <cmath>
 #include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <iterator>
+#include <optional>
 #include <random>
+#include <utility>
 #include <vector>
 
 using namespace OpenLoco::World;
@@ -100,7 +116,7 @@ namespace OpenLoco::World::MapGenerator
                         pos = TilePos2(pos.y, pos.x);
                     }
 
-                    if (!validCoords(pos))
+                    if (!World::TileManager::validCoords(pos))
                     {
                         // We might meander back to a valid position later,
                         // so we're only breaking out of the inner loop.
@@ -419,14 +435,14 @@ namespace OpenLoco::World::MapGenerator
         {
             // TODO: could probably simplify / replace with two randNext(lo, hi) calls
             auto randPos = getGameState().rng.randNext();
-            auto xPos = ((randPos & 0xFFFF) * kMapColumns) >> 16;
-            auto yPos = ((randPos >> 16) * kMapRows) >> 16;
+            auto xPos = ((randPos & 0xFFFF) * World::TileManager::getMapColumns()) >> 16;
+            auto yPos = ((randPos >> 16) * World::TileManager::getMapRows()) >> 16;
 
             auto pos = World::toWorldSpace(TilePos2(xPos, yPos));
             auto numberOfTiles = getGameState().rng.randNext(minTiles, maxTiles - 1);
             for (auto j = 0; j < numberOfTiles; j++)
             {
-                if (validCoords(pos))
+                if (World::TileManager::validCoords(pos))
                 {
                     auto tile = TileManager::get(pos);
                     auto surface = tile.surface();
@@ -661,7 +677,7 @@ namespace OpenLoco::World::MapGenerator
         for (auto i = 0; i < options.numberOfForests; ++i)
         {
             const auto randRadius = ((gPrng1().randNext(255) * std::max(options.maxForestRadius - options.minForestRadius, 0)) / 255 + options.minForestRadius) * kTileSize;
-            const auto randLoc = World::TilePos2(gPrng1().randNext(kMapRows), gPrng1().randNext(kMapColumns));
+            const auto randLoc = World::TilePos2(gPrng1().randNext(World::TileManager::getMapRows()), gPrng1().randNext(World::TileManager::getMapColumns()));
             const auto randDensity = (gPrng1().randNext(15) * std::max(options.maxForestDensity - options.minForestDensity, 0)) / 15 + options.minForestDensity;
             placeTreeCluster(randLoc, randRadius, randDensity, std::nullopt);
 
@@ -674,7 +690,7 @@ namespace OpenLoco::World::MapGenerator
         // Place a number of random trees
         for (auto i = 0; i < options.numberRandomTrees; ++i)
         {
-            const auto randLoc = World::Pos2(gPrng1().randNext(kMapWidth), gPrng1().randNext(kMapHeight));
+            const auto randLoc = World::Pos2(gPrng1().randNext(World::TileManager::getMapWidth()), gPrng1().randNext(World::TileManager::getMapHeight()));
             placeRandomTree(randLoc, std::nullopt);
         }
 
@@ -875,8 +891,8 @@ namespace OpenLoco::World::MapGenerator
             for (auto attemptsLeft = 200; attemptsLeft > 0; attemptsLeft--)
             {
                 // NB: coordinate selection has been simplified compared to vanilla
-                auto randomX = getGameState().rng.randNext(2, kMapRows - 2);
-                auto randomY = getGameState().rng.randNext(2, kMapColumns - 2);
+                auto randomX = getGameState().rng.randNext(2, World::TileManager::getMapRows() - 2);
+                auto randomY = getGameState().rng.randNext(2, World::TileManager::getMapColumns() - 2);
 
                 auto tile = TileManager::get(TilePos2(randomX, randomY));
                 if (!predicate(tile))
@@ -933,7 +949,7 @@ namespace OpenLoco::World::MapGenerator
             // 0x0042E956
             auto offset = kRotationOffset[rotation] * numTilesBetween;
             targetPos += offset;
-            if (!drawableCoords(targetPos))
+            if (!World::TileManager::drawableCoords(targetPos))
             {
                 break;
             }
@@ -1099,7 +1115,7 @@ namespace OpenLoco::World::MapGenerator
         updateProgress(10);
 
         {
-            HeightMap heightMap(kMapColumns, kMapRows);
+            HeightMap heightMap(World::TileManager::getMapColumns(), World::TileManager::getMapRows());
 
             generateHeightMap(options, heightMap);
             updateProgress(25);

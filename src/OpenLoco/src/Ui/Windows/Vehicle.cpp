@@ -1,6 +1,8 @@
 #include "Vehicles/Vehicle.h"
 #include "Audio/Audio.h"
 #include "Config.h"
+#include "Economy/Currency.h"
+#include "Entities/Entity.h"
 #include "Entities/EntityManager.h"
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Vehicles/CloneVehicle.h"
@@ -27,10 +29,13 @@
 #include "GameCommands/Vehicles/VehicleSpeedControl.h"
 #include "GameState.h"
 #include "Graphics/Colour.h"
+#include "Graphics/DrawingContext.h"
+#include "Graphics/Font.h"
+#include "Graphics/Gfx.h"
+#include "Graphics/ImageId.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/TextRenderer.h"
 #include "Input.h"
-#include "LabelFrame.h"
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
@@ -38,6 +43,8 @@
 #include "Map/MapSelection.h"
 #include "Map/RoadElement.h"
 #include "Map/StationElement.h"
+#include "Map/Tile.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/Track/SubpositionData.h"
 #include "Map/Track/TrackData.h"
@@ -46,13 +53,28 @@
 #include "Objects/CargoObject.h"
 #include "Objects/DockObject.h"
 #include "Objects/InterfaceSkinObject.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
 #include "Objects/TrackExtraObject.h"
 #include "Objects/TrackObject.h"
+#include "Objects/VehicleObject.h"
 #include "Objects/WaterObject.h"
+#include "OpenLoco/Audio/AudioChannel.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/Ui/Size.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Trigonometry.hpp"
+#include "OpenLoco/Math/Vector.hpp"
+#include "OpenLoco/Utility/LookupTable.hpp"
 #include "SceneManager.h"
+#include "Speed.hpp"
+#include "Types.hpp"
+#include "Ui.h"
 #include "Ui/Dropdown.h"
+#include "Ui/ScrollFlags.hpp"
 #include "Ui/ScrollView.h"
 #include "Ui/ToolManager.h"
 #include "Ui/ToolTip.h"
@@ -69,7 +91,9 @@
 #include "Ui/Widgets/SliderWidget.h"
 #include "Ui/Widgets/TabWidget.h"
 #include "Ui/Widgets/ViewportWidget.h"
+#include "Ui/Window.h"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Vehicles/OrderManager.h"
 #include "Vehicles/Orders.h"
 #include "Vehicles/Vehicle.h"
@@ -81,14 +105,26 @@
 #include "Vehicles/VehicleHead.h"
 #include "Vehicles/VehicleManager.h"
 #include "Vehicles/VehicleTail.h"
+#include "Viewport.hpp"
 #include "ViewportManager.h"
 #include "World/CompanyManager.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
-
-#include <OpenLoco/Math/Trigonometry.hpp>
-#include <OpenLoco/Utility/LookupTable.hpp>
+#include "ZoomLevel.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <iterator>
+#include <limits>
+#include <memory>
+#include <optional>
 #include <sfl/static_vector.hpp>
+#include <span>
 #include <sstream>
+#include <string.h>
+#include <utility>
+#include <vector>
 
 using namespace OpenLoco::World;
 using namespace OpenLoco::Literals;
@@ -4269,7 +4305,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
                 for (tile_coord_t j = 0; j < 8; ++j)
                 {
                     const auto loc = initialPos + World::toWorldSpace(World::TilePos2{ i, j });
-                    if (!World::validCoords(loc))
+                    if (!World::TileManager::validCoords(loc))
                     {
                         continue;
                     }
