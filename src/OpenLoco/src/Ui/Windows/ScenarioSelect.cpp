@@ -135,9 +135,6 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
         self->setWidgets(_widgets);
         self->initScrollWidgets();
 
-        self->setColour(WindowColour::primary, Colour::black);
-        self->setColour(WindowColour::secondary, Colour::mutedSeaGreen);
-
         self->var_846 = 0xFFFF;
         self->var_85A = static_cast<int32_t>(0xFFFFFFFF);
 
@@ -573,6 +570,12 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
         return args;
     }
 
+    static void applyTheme(Window& self)
+    {
+        self.setColour(WindowColour::primary, Colour::black);
+        self.setColour(WindowColour::secondary, Colour::mutedSeaGreen);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
@@ -583,6 +586,7 @@ namespace OpenLoco::Ui::Windows::ScenarioSelect
         .prepareDraw = prepareDraw,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

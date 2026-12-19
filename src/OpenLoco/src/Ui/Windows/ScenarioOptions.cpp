@@ -178,6 +178,16 @@ namespace OpenLoco::Ui::Windows::ScenarioOptions
             drawTabs(window, drawingCtx);
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            if (skin != nullptr)
+            {
+                self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+                self.setColour(WindowColour::secondary, skin->windowTerraFormColour);
+            }
+        }
+
         static void prepareDraw(Window& self);
 
         static void switchTab(Window& self, WidgetIndex_t widgetIndex);
@@ -532,6 +542,7 @@ namespace OpenLoco::Ui::Windows::ScenarioOptions
             .onTick = Common::tick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -562,13 +573,6 @@ namespace OpenLoco::Ui::Windows::ScenarioOptions
             window->number = 0;
             window->currentTab = 0;
             window->frameNo = 0;
-
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            if (skin != nullptr)
-            {
-                window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-                window->setColour(WindowColour::secondary, skin->windowTerraFormColour);
-            }
             // 0x0043EEFF end
 
             window->setSize(kOtherWindowSize);
@@ -895,6 +899,7 @@ namespace OpenLoco::Ui::Windows::ScenarioOptions
             .onTick = Common::tick,
             .prepareDraw = prepareDraw,
             .draw = Common::draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1039,6 +1044,7 @@ namespace OpenLoco::Ui::Windows::ScenarioOptions
             .onTick = Common::tick,
             .prepareDraw = prepareDraw,
             .draw = Common::draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1268,6 +1274,7 @@ namespace OpenLoco::Ui::Windows::ScenarioOptions
             .textInput = textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

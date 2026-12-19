@@ -90,6 +90,16 @@ namespace OpenLoco::Ui::Windows::Town
             return kTypeToString.at(size);
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            if (skin != nullptr)
+            {
+                self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+                self.setColour(WindowColour::secondary, skin->windowColour);
+            }
+        }
+
         // Defined at the bottom of this file.
         static void prepareDraw(Window& self);
         static void textInput(Window& self, WidgetIndex_t callingWidget, [[maybe_unused]] const WidgetId id, const char* input);
@@ -371,6 +381,7 @@ namespace OpenLoco::Ui::Windows::Town
             .viewportRotate = initViewport,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -400,13 +411,6 @@ namespace OpenLoco::Ui::Windows::Town
             window = WindowManager::createWindow(WindowType::town, Town::kWindowSize, newFlags, Town::getEvents());
             window->number = townId;
             window->setSizeBounds(Town::kMinWindowSize, Town::kMaxWindowSize);
-
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            if (skin != nullptr)
-            {
-                window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-                window->setColour(WindowColour::secondary, skin->windowColour);
-            }
             // 0x00499C0D end
 
             window->savedView.clear();
@@ -563,6 +567,7 @@ namespace OpenLoco::Ui::Windows::Town
             .textInput = Common::textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -687,6 +692,7 @@ namespace OpenLoco::Ui::Windows::Town
             .textInput = Common::textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -798,6 +804,7 @@ namespace OpenLoco::Ui::Windows::Town
             .textInput = Common::textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
