@@ -540,14 +540,7 @@ namespace OpenLoco::Ui
             return;
         }
 
-        if (Intro::isActive())
-        {
-            Intro::draw(drawingEngine.getDrawingContext());
-        }
-        else
-        {
-            drawingEngine.render();
-        }
+        SceneManager::render();
 
         drawingEngine.present();
     }

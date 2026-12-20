@@ -71,6 +71,7 @@ namespace OpenLoco
         void tick();
         void tickInterface();
         void update();
+        void render();
 
         void resetSceneAge();
         uint16_t getSceneAge();

@@ -20,4 +20,9 @@ namespace OpenLoco::Scenes::EditorScene
     {
         GameScene::update();
     }
+
+    void render()
+    {
+        GameScene::render();
+    }
 }

@@ -4,6 +4,7 @@
 // Disable warning C4702: unreachable code, libfmt again!
 #pragma warning(disable : 4702)
 #endif
+
 #include "Logging.h"
 
 #include <OpenLoco/Diagnostics/LogFile.h>
@@ -12,7 +13,6 @@
 #include <OpenLoco/Platform/Platform.h>
 #include <OpenLoco/Utility/String.hpp>
 #include <fmt/chrono.h>
-
 
 namespace OpenLoco::Diagnostics::Logging
 {

@@ -1,5 +1,6 @@
 #include "Scenes/IntroScene.h"
 #include "Graphics/Gfx.h"
+#include "Graphics/SoftwareDrawingEngine.h"
 #include "Intro.h"
 #include "SceneManager.h"
 #include "Ui.h"
@@ -36,5 +37,10 @@ namespace OpenLoco::Scenes::IntroScene
     void update()
     {
         Ui::handleInput();
+    }
+
+    void render()
+    {
+        Intro::draw(Gfx::getDrawingEngine().getDrawingContext());
     }
 }
