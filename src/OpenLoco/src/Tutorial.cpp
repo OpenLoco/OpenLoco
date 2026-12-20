@@ -107,6 +107,8 @@ namespace OpenLoco::Tutorial
         config.invertRightMouseViewPan = false;
         config.toolbarAutoMenu = true;
         config.toolbarLayout = Config::ToolbarLayout::vanilla;
+        config.uncapFPS = false;
+        config.display.vsync = false;
 
         // Get the environment file for this tutorial.
         static constexpr Environment::PathId tutorialFileIds[] = {
