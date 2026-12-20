@@ -110,17 +110,7 @@ namespace OpenLoco::Gfx
             }
             else if ((drawState.fontFlags & TextDrawFlags::outline) != TextDrawFlags::none && outlineColour != PaletteIndex::transparent)
             {
-                for (int8_t dy = -1; dy <= 1; ++dy)
-                {
-                    for (int8_t dx = -1; dx <= 1; ++dx)
-                    {
-                        if (dx != 0 || dy != 0)
-                        {
-                            ctx.drawGlyph(glyphPos + Ui::Point{ dx, dy }, glyph, outlineColour);
-                        }
-                    }
-                }
-                ctx.drawGlyph(glyphPos, glyph, mainColour);
+                ctx.drawGlyphOutlined(glyphPos, glyph, mainColour, outlineColour);
             }
             else
             {

@@ -704,6 +704,43 @@ namespace OpenLoco::Gfx
             }
         }
 
+        static void drawGlyphOutlined(const RenderTarget& rt, const Ui::Point& pos, const Glyph& glyph, PaletteIndex_t mainColour, PaletteIndex_t outlineColour)
+        {
+            const auto& outlined = glyph.outlined;
+            if (outlined.width <= 0 || outlined.height <= 0 || outlined.bitmap.empty())
+            {
+                return;
+            }
+
+            const int32_t dstLeft = pos.x + outlined.xOffset - rt.x;
+            const int32_t dstTop = pos.y + outlined.yOffset - rt.y;
+
+            const int32_t srcLeft = std::max<int32_t>(0, -dstLeft);
+            const int32_t srcTop = std::max<int32_t>(0, -dstTop);
+            const int32_t srcRight = std::min<int32_t>(outlined.width, rt.width - dstLeft);
+            const int32_t srcBottom = std::min<int32_t>(outlined.height, rt.height - dstTop);
+
+            if (srcLeft >= srcRight || srcTop >= srcBottom)
+            {
+                return;
+            }
+
+            const int32_t stride = rt.width + rt.pitch;
+            for (int32_t y = srcTop; y < srcBottom; ++y)
+            {
+                const auto* src = outlined.bitmap.data() + static_cast<size_t>(y) * static_cast<size_t>(outlined.width);
+                auto* dst = rt.bits + (dstTop + y) * stride + (dstLeft + srcLeft);
+                for (int32_t x = srcLeft; x < srcRight; ++x)
+                {
+                    const auto value = src[x];
+                    if (value != 0)
+                    {
+                        dst[x - srcLeft] = value == 2 ? mainColour : outlineColour;
+                    }
+                }
+            }
+        }
+
         // 0x004474BA
         // ax: left
         // bx: right
@@ -1219,6 +1256,12 @@ namespace OpenLoco::Gfx
     {
         auto& rt = currentRenderTarget();
         return Impl::drawGlyph(rt, pos, glyph, colour);
+    }
+
+    void SoftwareDrawingContext::drawGlyphOutlined(const Ui::Point& pos, const Glyph& glyph, PaletteIndex_t mainColour, PaletteIndex_t outlineColour)
+    {
+        auto& rt = currentRenderTarget();
+        return Impl::drawGlyphOutlined(rt, pos, glyph, mainColour, outlineColour);
     }
 
     void SoftwareDrawingContext::pushRenderTarget(const RenderTarget& rt)

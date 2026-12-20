@@ -37,6 +37,7 @@ namespace OpenLoco::Gfx
 
         TTF_Font* getFont(Font style) const;
         Glyph rasterize(Font style, char32_t codepoint) const;
+        static OutlinedGlyph buildOutlinedGlyph(const Glyph& glyph);
 
         std::array<TTF_Font*, 4> _fonts{};
         std::array<int, 4> _baselineOffsets{};

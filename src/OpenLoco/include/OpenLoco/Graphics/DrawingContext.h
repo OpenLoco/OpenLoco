@@ -103,5 +103,6 @@ namespace OpenLoco::Gfx
         virtual void drawImagePaletteSet(const Ui::Point& pos, const ImageId& image, PaletteMap::View palette, const G1Element* noiseImage) = 0;
 
         virtual void drawGlyph(const Ui::Point& pos, const Glyph& glyph, PaletteIndex_t colour) = 0;
+        virtual void drawGlyphOutlined(const Ui::Point& pos, const Glyph& glyph, PaletteIndex_t mainColour, PaletteIndex_t outlineColour) = 0;
     };
 }
