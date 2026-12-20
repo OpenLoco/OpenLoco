@@ -1,3 +1,10 @@
+#ifdef _MSC_VER
+// Disable warning C4127: conditional expression is constant, libfmt has some code that triggers this warning.
+#pragma warning(disable : 4127)
+// Disable warning C4702: unreachable code, libfmt again!
+#pragma warning(disable : 4702)
+#endif
+
 #include "OpenLoco/Diagnostics/LogTerminal.h"
 #include <LogLevel.h>
 #include <OpenLoco/Platform/Platform.h>

@@ -7,6 +7,13 @@
 #include <string_view>
 #include <vector>
 
+#ifdef _MSC_VER
+// Disable warning C4127: conditional expression is constant, libfmt has some code that triggers this warning.
+#pragma warning(disable : 4127)
+// Disable warning C4702: unreachable code, libfmt again!
+#pragma warning(disable : 4702)
+#endif
+
 namespace OpenLoco::Diagnostics::Logging
 {
     static std::vector<std::shared_ptr<LogSink>> _sinks;

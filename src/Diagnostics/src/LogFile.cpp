@@ -1,15 +1,18 @@
-#include "OpenLoco/Diagnostics/LogFile.h"
-#include <fmt/format.h>
-#include <ostream>
 #ifdef _MSC_VER
 // Disable warning C4127: conditional expression is constant, libfmt has some code that triggers this warning.
 #pragma warning(disable : 4127)
+// Disable warning C4702: unreachable code, libfmt again!
+#pragma warning(disable : 4702)
 #endif
+
+#include "OpenLoco/Diagnostics/LogFile.h"
 #include <LogLevel.h>
 #include <chrono>
 #include <filesystem>
 #include <fmt/chrono.h>
+#include <fmt/format.h>
 #include <fmt/ostream.h>
+#include <ostream>
 #include <string>
 #include <string_view>
 
