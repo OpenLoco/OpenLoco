@@ -187,30 +187,30 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
             .item(LoadSaveDropdownId::options, StringIds::options)
             .item(LoadSaveDropdownId::screenshot, StringIds::menu_screenshot);
 
-        // TODO: REMOVE WHEN REWORKING TUTORIALS (the if statement - keep the item) (and tutorial.h include above)
+        // TODO: REMOVE WHEN REWORKING TUTORIALS (the if statement - keep the items!) (and tutorial.h include above)
         if (OpenLoco::Tutorial::state() == OpenLoco::Tutorial::State::none)
         {
             d.item(LoadSaveDropdownId::giantScreenshot, StringIds::menu_giant_screenshot);
-        }
 
-        auto& newConfig = Config::get();
-        if (newConfig.network.enabled)
-        {
-            d.separator();
-            if (SceneManager::isNetworked())
+            auto& newConfig = Config::get();
+            if (newConfig.network.enabled)
             {
-                if (SceneManager::isNetworkHost())
+                d.separator();
+                if (SceneManager::isNetworked())
                 {
-                    d.item(LoadSaveDropdownId::server, StringIds::closeServer);
+                    if (SceneManager::isNetworkHost())
+                    {
+                        d.item(LoadSaveDropdownId::server, StringIds::closeServer);
+                    }
+                    else
+                    {
+                        d.item(LoadSaveDropdownId::server, StringIds::disconnect);
+                    }
                 }
                 else
                 {
-                    d.item(LoadSaveDropdownId::server, StringIds::disconnect);
+                    d.item(LoadSaveDropdownId::server, StringIds::startServer);
                 }
-            }
-            else
-            {
-                d.item(LoadSaveDropdownId::server, StringIds::startServer);
             }
         }
 
