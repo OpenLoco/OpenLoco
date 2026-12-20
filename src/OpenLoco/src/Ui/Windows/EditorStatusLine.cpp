@@ -37,9 +37,6 @@ namespace OpenLoco::Ui::Windows::EditorStatusLine
 
         window->setWidgets(widgets);
         window->initScrollWidgets();
-        window->setColour(WindowColour::primary, AdvancedColour(Colour::mutedSeaGreen).translucent());
-        window->setColour(WindowColour::secondary, AdvancedColour(Colour::mutedSeaGreen).translucent());
-        window->setColour(WindowColour::tertiary, AdvancedColour(Colour::mutedSeaGreen).translucent());
     }
 
     static void draw(Window& self, Gfx::DrawingContext& drawingCtx)
@@ -52,8 +49,16 @@ namespace OpenLoco::Ui::Windows::EditorStatusLine
         tr.drawStringCentred(point, self.getColour(WindowColour::tertiary).opaque().outline(), stepStringId);
     }
 
+    static void applyTheme(Window& self)
+    {
+        self.setColour(WindowColour::primary, AdvancedColour(Colour::mutedSeaGreen).translucent());
+        self.setColour(WindowColour::secondary, AdvancedColour(Colour::mutedSeaGreen).translucent());
+        self.setColour(WindowColour::tertiary, AdvancedColour(Colour::mutedSeaGreen).translucent());
+    }
+
     static constexpr WindowEventList kEvents = {
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

@@ -160,8 +160,6 @@ namespace OpenLoco::Ui::Windows::TitleMenu
         window->setWidgets(_widgets);
         window->initScrollWidgets();
 
-        window->setColour(WindowColour::primary, AdvancedColour(Colour::mutedSeaGreen).translucent());
-        window->setColour(WindowColour::secondary, AdvancedColour(Colour::mutedSeaGreen).translucent());
         window->var_846 = 0;
 
         return window;
@@ -276,7 +274,7 @@ namespace OpenLoco::Ui::Windows::TitleMenu
         if (!window.widgets[widx::multiplayer_toggle_btn].hidden)
         {
             auto& widget = window.widgets[widx::multiplayer_toggle_btn];
-            auto point = Point(widget.top + 3, window.width / 2);
+            auto point = Point(window.width / 2, widget.top + 3);
             StringId string = StringIds::single_player_mode;
             FormatArguments args{};
 
@@ -458,6 +456,12 @@ namespace OpenLoco::Ui::Windows::TitleMenu
         window.invalidate();
     }
 
+    static void applyTheme(Window& self)
+    {
+        self.setColour(WindowColour::primary, AdvancedColour(Colour::mutedSeaGreen).translucent());
+        self.setColour(WindowColour::secondary, AdvancedColour(Colour::mutedSeaGreen).translucent());
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
@@ -467,6 +471,7 @@ namespace OpenLoco::Ui::Windows::TitleMenu
         .cursor = onCursor,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

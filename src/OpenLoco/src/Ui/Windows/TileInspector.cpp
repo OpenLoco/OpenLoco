@@ -146,10 +146,6 @@ namespace OpenLoco::Ui::Windows::TileInspector
         window->selectedTileIndex = -1;
         window->initScrollWidgets();
 
-        auto skin = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, skin->windowColour);
-
         activateMapSelectionTool(*window);
 
         return window;
@@ -587,6 +583,13 @@ namespace OpenLoco::Ui::Windows::TileInspector
         ToolManager::toolCancel();
     }
 
+    static void applyTheme(Window& self)
+    {
+        auto* skin = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, skin->windowColour);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onClose = onClose,
         .onMouseUp = onMouseUp,
@@ -599,6 +602,7 @@ namespace OpenLoco::Ui::Windows::TileInspector
         .prepareDraw = prepareDraw,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

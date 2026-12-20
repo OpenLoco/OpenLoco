@@ -96,6 +96,7 @@ namespace OpenLoco::Ui
         void (*drawScroll)(Window&, Gfx::DrawingContext&, const uint32_t scrollIndex) = nullptr;
         bool (*keyUp)(Window&, uint32_t charCode, uint32_t keyCode) = nullptr;
         void (*onUpdate)(Window&) = nullptr;
+        void (*applyTheme)(Window&) = nullptr;
     };
 
     struct SavedViewSimple
@@ -367,6 +368,7 @@ namespace OpenLoco::Ui
         void callDrawScroll(Gfx::DrawingContext& drawingCtx, uint32_t scrollIndex);                                       // 28
         bool callKeyUp(uint32_t charCode, uint32_t keyCode);                                                              // 29
         void callUpdate();
+        void callApplyTheme();
 
         WidgetIndex_t firstActivatedWidgetInRange(WidgetIndex_t minIndex, WidgetIndex_t maxIndex);
         WidgetIndex_t prevAvailableWidgetInRange(WidgetIndex_t minIndex, WidgetIndex_t maxIndex);

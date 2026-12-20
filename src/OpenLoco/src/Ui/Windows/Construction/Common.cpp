@@ -1342,12 +1342,15 @@ namespace OpenLoco::Ui::Windows::Construction
             window->initScrollWidgets();
             window->owner = CompanyManager::getControllingId();
 
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::secondary, skin->windowConstructionColour);
-
             WindowManager::moveOtherWindowsDown(*window);
             Windows::Main::showDirectionArrows();
             Windows::Main::showGridlines();
+        }
+
+        void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::secondary, skin->windowConstructionColour);
         }
 
         // 0x004A3A50

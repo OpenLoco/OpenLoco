@@ -576,6 +576,7 @@ namespace OpenLoco::Ui::Windows::Construction::Overhead
         .toolUp = onToolUp,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = Common::applyTheme,
     };
 
     const WindowEventList& getEvents()

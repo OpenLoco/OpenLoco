@@ -204,6 +204,12 @@ namespace OpenLoco::Ui::Windows::Vehicle
             return Windows::PromptOkCancel::open(windowTitle, windowMessage, format, windowConfirm);
         }
 
+        static void applyTheme(Window& self)
+        {
+            const auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::secondary, skin->windowPlayerColor);
+        }
+
         static void onClose(Window& self);
         static void setActiveTabs(Window& self);
         static void textInput(Window& self, const WidgetIndex_t callingWidget, const WidgetId id, const char* const input);
@@ -561,8 +567,6 @@ namespace OpenLoco::Ui::Windows::Vehicle
             self->var_85C = -1;
             WindowManager::close(WindowType::dragVehiclePart, 0);
 
-            const auto* skin = ObjectManager::get<InterfaceSkinObject>();
-            self->setColour(WindowColour::secondary, skin->windowPlayerColor);
             return self;
         }
 
@@ -1177,6 +1181,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .tooltip = tooltip,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2043,6 +2048,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2686,6 +2692,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2875,6 +2882,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .tooltip = tooltip,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -4127,6 +4135,7 @@ namespace OpenLoco::Ui::Windows::Vehicle
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

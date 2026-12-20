@@ -91,6 +91,13 @@ namespace OpenLoco::Ui::Windows::TownList
                 Widgets::Tab(Widx::kTabBuildMiscBuildings, { 96, 15 }, { 31, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tooltip_build_misc_buildings));
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::primary, skin->windowTitlebarColour);
+            self.setColour(WindowColour::secondary, skin->windowColour);
+        }
+
         static void prepareDraw(Window& self);
         static void drawTabs(Window& self, Gfx::DrawingContext& drawingCtx);
         static void switchTab(Window& self, WidgetIndex_t widgetIndex);
@@ -495,6 +502,7 @@ namespace OpenLoco::Ui::Windows::TownList
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -536,11 +544,6 @@ namespace OpenLoco::Ui::Windows::TownList
 
             window->setSizeBounds(TownList::kMinDimensions, TownList::kMaxDimensions);
             window->flags |= WindowFlags::resizable;
-
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::primary, skin->windowTitlebarColour);
-            window->setColour(WindowColour::secondary, skin->windowColour);
-
             // 0x00499CFC end
 
             window->setSize(TownList::kWindowSize);
@@ -809,6 +812,7 @@ namespace OpenLoco::Ui::Windows::TownList
             .onToolAbort = onToolAbort,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1493,6 +1497,7 @@ namespace OpenLoco::Ui::Windows::TownList
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

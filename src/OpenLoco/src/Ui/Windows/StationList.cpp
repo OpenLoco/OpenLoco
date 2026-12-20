@@ -308,9 +308,6 @@ namespace OpenLoco::Ui::Windows::StationList
 
             window->setSizeBounds(kMinDimensions, kMaxDimensions);
             window->flags |= WindowFlags::resizable;
-
-            auto interface = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::secondary, interface->windowPlayerColor);
         }
 
         window->currentTab = 0;
@@ -748,6 +745,12 @@ namespace OpenLoco::Ui::Windows::StationList
         return args;
     }
 
+    static void applyTheme(Window& self)
+    {
+        auto* interface = ObjectManager::get<InterfaceSkinObject>();
+        self.setColour(WindowColour::secondary, interface->windowPlayerColor);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .onMouseDown = onMouseDown,
@@ -763,6 +766,7 @@ namespace OpenLoco::Ui::Windows::StationList
         .prepareDraw = prepareDraw,
         .draw = draw,
         .drawScroll = drawScroll,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

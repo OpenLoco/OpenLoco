@@ -57,8 +57,6 @@ namespace OpenLoco::Ui::Windows::ProgressBar
 
         window->setWidgets(widgets);
         window->initScrollWidgets();
-        window->setColour(WindowColour::primary, Colour::black);
-        window->setColour(WindowColour::secondary, Colour::black);
 
         setProgress(0);
         return window;
@@ -144,9 +142,16 @@ namespace OpenLoco::Ui::Windows::ProgressBar
         drawingCtx.popClip();
     }
 
+    static void applyTheme(Window& self)
+    {
+        self.setColour(WindowColour::primary, Colour::black);
+        self.setColour(WindowColour::secondary, Colour::black);
+    }
+
     static constexpr WindowEventList kEvents = {
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

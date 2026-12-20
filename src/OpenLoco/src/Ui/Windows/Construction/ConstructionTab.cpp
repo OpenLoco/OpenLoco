@@ -3411,6 +3411,7 @@ namespace OpenLoco::Ui::Windows::Construction::Construction
         .cursor = cursor,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = Common::applyTheme,
     };
 
     const WindowEventList& getEvents()

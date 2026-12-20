@@ -39,9 +39,6 @@ namespace OpenLoco::Ui::Windows::TitleLogo
         window->setWidgets(_widgets);
         window->initScrollWidgets();
 
-        window->setColour(WindowColour::primary, AdvancedColour(Colour::grey).translucent());
-        window->setColour(WindowColour::secondary, AdvancedColour(Colour::grey).translucent());
-
         return window;
     }
 
@@ -62,9 +59,16 @@ namespace OpenLoco::Ui::Windows::TitleLogo
         }
     }
 
+    static void applyTheme(Window& self)
+    {
+        self.setColour(WindowColour::primary, AdvancedColour(Colour::grey).translucent());
+        self.setColour(WindowColour::secondary, AdvancedColour(Colour::grey).translucent());
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

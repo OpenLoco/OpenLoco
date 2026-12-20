@@ -136,6 +136,12 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             }
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::secondary, skin->windowPlayerColor);
+        }
+
         // Defined at the bottom of this file.
         static void renameCompanyPrompt(Window& self, WidgetIndex_t widgetIndex);
         static void renameCompany(Window& self, const char* input);
@@ -609,6 +615,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             .viewportRotate = viewportRotate,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -627,10 +634,6 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
         window->currentTab = 0;
         window->frameNo = 0;
         window->savedView.clear();
-
-        auto* skin = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::secondary, skin->windowPlayerColor);
-
         window->flags |= WindowFlags::resizable;
 
         return window;
@@ -1202,6 +1205,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             .viewportRotate = viewportRotate,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1696,6 +1700,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             .textInput = textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2170,6 +2175,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2372,6 +2378,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             .textInput = textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2530,6 +2537,7 @@ namespace OpenLoco::Ui::Windows::CompanyWindow
             .textInput = textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

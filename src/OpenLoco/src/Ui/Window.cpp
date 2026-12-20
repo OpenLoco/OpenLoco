@@ -1212,6 +1212,16 @@ namespace OpenLoco::Ui
         return eventHandlers->keyUp(*this, charCode, keyCode);
     }
 
+    void Window::callApplyTheme()
+    {
+        if (eventHandlers->applyTheme == nullptr)
+        {
+            return;
+        }
+
+        this->eventHandlers->applyTheme(*this);
+    }
+
     // 0x004CA4DF
     void Window::draw(Gfx::DrawingContext& drawingCtx)
     {

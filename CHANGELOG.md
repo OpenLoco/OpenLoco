@@ -1,3 +1,8 @@
+26.12+ (???)
+------------------------------------------------------------------------
+- Feature: [#3979] The company and time panels can now be placed next to the top toolbar when centred.
+- Fix: [#4142] Open windows do not change colour when switching interface skin object.
+
 26.12 (2026-12-06)
 ------------------------------------------------------------------------
 - Fix: [#4123] Game freezes when the title sequence reloads.

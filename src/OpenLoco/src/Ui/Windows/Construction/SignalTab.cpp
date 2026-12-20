@@ -453,6 +453,7 @@ namespace OpenLoco::Ui::Windows::Construction::Signal
         .toolUp = onToolUp,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = Common::applyTheme,
     };
 
     const WindowEventList& getEvents()

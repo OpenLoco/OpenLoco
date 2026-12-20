@@ -8,6 +8,7 @@
 #include "Graphics/ImageIds.h"
 #include "Graphics/SoftwareDrawingEngine.h"
 #include "Graphics/TextRenderer.h"
+#include "Gui.h"
 #include "Input.h"
 #include "Jukebox.h"
 #include "Localisation/FormatArguments.hpp"
@@ -258,6 +259,13 @@ namespace OpenLoco::Ui::Windows::Options
                 Widgets::Tab(Widx::kTabControls, { 3 + kTabWidth * 4, 15 }, { kTabWidth, 27 }, WindowColour::secondary, ImageIds::tab_control, StringIds::tooltip_control_options),
                 Widgets::Tab(Widx::kTabCompany, { 3 + kTabWidth * 5, 15 }, { kTabWidth, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tooltip_company_options),
                 Widgets::Tab(Widx::kTabMiscellaneous, { 3 + kTabWidth * 6, 15 }, { kTabWidth, 27 }, WindowColour::secondary, ImageIds::tab_miscellaneous, StringIds::tooltip_miscellaneous_options));
+        }
+
+        static void applyTheme(Window& self)
+        {
+            auto* interface = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+            self.setColour(WindowColour::secondary, interface->windowOptionsColour);
         }
     }
 
@@ -625,6 +633,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -635,7 +644,7 @@ namespace OpenLoco::Ui::Windows::Options
 
     namespace Rendering
     {
-        static constexpr Ui::Size kWindowSize = { 400, 298 };
+        static constexpr Ui::Size kWindowSize = { 400, 315 };
 
         enum widx
         {
@@ -671,6 +680,9 @@ namespace OpenLoco::Ui::Windows::Options
             font_offset_y_up_btn,
 
             frame_user_interface,
+            toolbar_layout_label,
+            toolbar_layout,
+            toolbar_layout_btn,
             window_frame_style_label,
             window_frame_style,
             window_frame_style_btn,
@@ -697,6 +709,8 @@ namespace OpenLoco::Ui::Windows::Options
             constexpr WidgetId kFontOffsetY{ "font_offset_y" };
             constexpr WidgetId kFontOffsetYDownBtn{ "font_offset_y_down_btn" };
             constexpr WidgetId kFontOffsetYUpBtn{ "font_offset_y_up_btn" };
+            constexpr WidgetId kToolbarLayout{ "toolbar_layout" };
+            constexpr WidgetId kToolbarLayoutBtn{ "toolbar_layout_btn" };
             constexpr WidgetId kWindowFrameStyle{ "window_frame_style" };
             constexpr WidgetId kWindowFrameStyleBtn{ "window_frame_style_btn" };
         }
@@ -732,9 +746,13 @@ namespace OpenLoco::Ui::Windows::Options
             Widgets::Label({ 10, 243 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_offset_y),
             Widgets::stepperWidgets(Widx::kFontOffsetY, Widx::kFontOffsetYDownBtn, Widx::kFontOffsetYUpBtn, { 235, 242 }, { 154, 12 }, WindowColour::secondary, StringIds::int_32, StringIds::options_font_offset_tip),
 
-            Widgets::GroupBox({ 4, 262 }, { 392, 32 }, WindowColour::secondary, StringIds::userInterfaceGroup),
-            Widgets::Label({ 10, 277 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
-            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 276 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
+            Widgets::GroupBox({ 4, 262 }, { 392, 47 }, WindowColour::secondary, StringIds::userInterfaceGroup),
+
+            Widgets::Label({ 10, 277 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::preferred_toolbar_layout),
+            Widgets::dropdownWidgets(Widx::kToolbarLayout, Widx::kToolbarLayoutBtn, { 235, 276 }, { 154, 12 }, WindowColour::secondary, StringIds::empty),
+
+            Widgets::Label({ 10, 292 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
+            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 291 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
 
         );
 
@@ -988,6 +1006,37 @@ namespace OpenLoco::Ui::Windows::Options
             Gfx::invalidateScreen();
         }
 
+        static void toolbarLayoutMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
+        {
+            auto& dropdown = self.widgets[widx::toolbar_layout];
+            Dropdown::show(self.x + dropdown.left, self.y + dropdown.top, dropdown.width() - 4, dropdown.height(), self.getColour(WindowColour::secondary), 4, 0x80);
+
+            Dropdown::add(0, StringIds::dropdown_stringid, StringIds::preferred_toolbar_layout_original_game);
+            Dropdown::add(1, StringIds::dropdown_stringid, StringIds::preferred_toolbar_layout_horizontally_centred);
+            Dropdown::add(2, StringIds::dropdown_stringid, StringIds::preferred_toolbar_layout_all_panels_on_top);
+            Dropdown::add(3, StringIds::dropdown_stringid, StringIds::preferred_toolbar_layout_all_panels_centred_on_top);
+            Dropdown::setItemSelected(enumValue(Config::get().toolbarLayout));
+        }
+
+        static void toolbarLayoutDropdown(int16_t selectedItem)
+        {
+            if (selectedItem == -1)
+            {
+                return;
+            }
+
+            if (selectedItem == enumValue(Config::get().toolbarLayout))
+            {
+                return;
+            }
+
+            auto& cfg = OpenLoco::Config::get();
+            cfg.toolbarLayout = Config::ToolbarLayout(selectedItem);
+            Config::write();
+            Gui::resize();
+            Gfx::invalidateScreen();
+        }
+
         static void windowFrameStyleMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
         {
             auto& dropdown = self.widgets[widx::window_frame_style];
@@ -1049,6 +1098,9 @@ namespace OpenLoco::Ui::Windows::Options
                 case Widx::kFontOffsetYUpBtn:
                     changeFontOffset(self, 0, 1);
                     break;
+                case Widx::kToolbarLayoutBtn:
+                    toolbarLayoutMouseDown(self, wi);
+                    break;
                 case Widx::kWindowFrameStyleBtn:
                     windowFrameStyleMouseDown(self, wi);
                     break;
@@ -1071,6 +1123,9 @@ namespace OpenLoco::Ui::Windows::Options
                     break;
                 case Widx::kFontBtn:
                     fontDropdown(item_index);
+                    break;
+                case Widx::kToolbarLayoutBtn:
+                    toolbarLayoutDropdown(item_index);
                     break;
                 case Widx::kWindowFrameStyleBtn:
                     windowFrameStyleDropdown(item_index);
@@ -1111,6 +1166,15 @@ namespace OpenLoco::Ui::Windows::Options
 
             self.widgets[widx::vehicles_min_scale].text = kScaleStringIds[Config::get().vehiclesMinScale];
             self.widgets[widx::station_names_min_scale].text = kScaleStringIds[Config::get().stationNamesMinScale];
+
+            static constexpr StringId kToolbarLayoutStringIds[] = {
+                StringIds::preferred_toolbar_layout_original_game,
+                StringIds::preferred_toolbar_layout_horizontally_centred,
+                StringIds::preferred_toolbar_layout_all_panels_on_top,
+                StringIds::preferred_toolbar_layout_all_panels_centred_on_top,
+            };
+
+            self.widgets[widx::toolbar_layout].text = kToolbarLayoutStringIds[enumValue(Config::get().toolbarLayout)];
 
             static constexpr StringId kWindowStyleStringIds[] = {
                 StringIds::windowFrameStyleGradient,
@@ -1183,6 +1247,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1576,6 +1641,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2057,6 +2123,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2073,7 +2140,6 @@ namespace OpenLoco::Ui::Windows::Options
             zoom_to_cursor,
             invert_right_mouse_view_pan,
             toolbar_auto_menu,
-            toolbar_buttons_centred,
             customize_keys
         };
 
@@ -2083,11 +2149,10 @@ namespace OpenLoco::Ui::Windows::Options
             constexpr WidgetId kZoomToCursor{ "zoom_to_cursor" };
             constexpr WidgetId kInvertRightMouseViewPan{ "invert_right_mouse_view_pan" };
             constexpr WidgetId kToolbarMenuAuto{ "toolbar_auto_menu" };
-            constexpr WidgetId kToolbarButtonsCentred{ "toolbar_buttons_centred" };
             constexpr WidgetId kCustomizeKeys{ "customize_keys" };
         }
 
-        static constexpr Ui::Size kWindowSize = { 366, 144 };
+        static constexpr Ui::Size kWindowSize = { 366, 129 };
 
         static constexpr auto _widgets = makeWidgets(
             Common::makeCommonWidgets(kWindowSize, StringIds::options_title_controls),
@@ -2095,8 +2160,7 @@ namespace OpenLoco::Ui::Windows::Options
             Widgets::Checkbox(Widx::kZoomToCursor, { 10, 64 }, { 346, 12 }, WindowColour::secondary, StringIds::zoom_to_cursor, StringIds::zoom_to_cursor_tip),
             Widgets::Checkbox(Widx::kInvertRightMouseViewPan, { 10, 79 }, { 346, 12 }, WindowColour::secondary, StringIds::invert_right_mouse_dragging, StringIds::tooltip_invert_right_mouse_dragging),
             Widgets::Checkbox(Widx::kToolbarMenuAuto, { 10, 94 }, { 346, 12 }, WindowColour::secondary, StringIds::toolbar_auto_menu),
-            Widgets::Checkbox(Widx::kToolbarButtonsCentred, { 10, 109 }, { 346, 12 }, WindowColour::secondary, StringIds::toolbar_buttons_centred),
-            Widgets::Button(Widx::kCustomizeKeys, { 26, 124 }, { 160, 12 }, WindowColour::secondary, StringIds::customise_keys, StringIds::customise_keys_tip)
+            Widgets::Button(Widx::kCustomizeKeys, { 26, 109 }, { 160, 12 }, WindowColour::secondary, StringIds::customise_keys, StringIds::customise_keys_tip)
 
         );
 
@@ -2104,7 +2168,6 @@ namespace OpenLoco::Ui::Windows::Options
         static void zoomToCursorMouseUp(Window& self);
         static void invertRightMouseViewPan(Window& self);
         static void toolbarAutoMenuMouseUp(Window& self);
-        static void toolbarButtonsCentredMouseUp(Window& self);
         static void openKeyboardShortcuts();
 
         static void prepareDraw(Window& self)
@@ -2113,7 +2176,7 @@ namespace OpenLoco::Ui::Windows::Options
 
             Common::prepareDraw(self);
 
-            self.activatedWidgets &= ~(1ULL << widx::edge_scrolling | 1ULL << widx::zoom_to_cursor | 1ULL << widx::invert_right_mouse_view_pan | 1ULL << widx::toolbar_auto_menu);
+            self.activatedWidgets &= ~(1ULL << widx::edge_scrolling | 1ULL << widx::zoom_to_cursor | 1ULL << widx::invert_right_mouse_view_pan);
             if (Config::get().edgeScrolling)
             {
                 self.activatedWidgets |= (1ULL << widx::edge_scrolling);
@@ -2129,10 +2192,6 @@ namespace OpenLoco::Ui::Windows::Options
             if (Config::get().toolbarAutoMenu)
             {
                 self.activatedWidgets |= (1ULL << widx::toolbar_auto_menu);
-            }
-            if (Config::get().toolbarButtonsCentred)
-            {
-                self.activatedWidgets |= (1ULL << widx::toolbar_buttons_centred);
             }
         }
 
@@ -2170,10 +2229,6 @@ namespace OpenLoco::Ui::Windows::Options
 
                 case Widx::kToolbarMenuAuto:
                     toolbarAutoMenuMouseUp(self);
-                    break;
-
-                case Widx::kToolbarButtonsCentred:
-                    toolbarButtonsCentredMouseUp(self);
                     break;
             }
         }
@@ -2215,16 +2270,6 @@ namespace OpenLoco::Ui::Windows::Options
             self.invalidate();
         }
 
-        static void toolbarButtonsCentredMouseUp(Window& self)
-        {
-            auto& cfg = OpenLoco::Config::get();
-            cfg.toolbarButtonsCentred = !cfg.toolbarButtonsCentred;
-            Config::write();
-
-            WindowManager::invalidate(WindowType::topToolbar);
-            self.invalidate();
-        }
-
         // 0x004C118D
         static void openKeyboardShortcuts()
         {
@@ -2245,6 +2290,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2604,6 +2650,7 @@ namespace OpenLoco::Ui::Windows::Options
             .textInput = textInput,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -3005,6 +3052,7 @@ namespace OpenLoco::Ui::Windows::Options
             .onTick = onTick,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -3064,10 +3112,6 @@ namespace OpenLoco::Ui::Windows::Options
         window->frameNo = 0;
         window->rowHover = -1;
         window->object = nullptr;
-
-        auto interface = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, interface->windowOptionsColour);
 
         prepareObjectSelectionList();
         populateAvailableCurrencies();

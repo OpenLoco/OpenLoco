@@ -73,8 +73,6 @@ namespace OpenLoco::Ui::Windows::PromptOkCancel
         StringManager::formatString(_descriptionBuffer, descriptionId, descriptionArgs);
 
         window->initScrollWidgets();
-        window->setColour(WindowColour::primary, AdvancedColour(Colour::mutedDarkRed).translucent());
-        window->setColour(WindowColour::secondary, AdvancedColour(Colour::mutedDarkRed).translucent());
         window->flags |= Ui::WindowFlags::transparent;
 
         _result = false;
@@ -156,11 +154,18 @@ namespace OpenLoco::Ui::Windows::PromptOkCancel
         tr.drawStringCentredWrapped(origin, self.width, Colour::black, StringIds::wcolour2_stringid, args);
     }
 
+    static void applyTheme(Window& self)
+    {
+        self.setColour(WindowColour::primary, AdvancedColour(Colour::mutedDarkRed).translucent());
+        self.setColour(WindowColour::secondary, AdvancedColour(Colour::mutedDarkRed).translucent());
+    }
+
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .prepareDraw = prepareDraw,
         .draw = draw,
         .keyUp = keyUp,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

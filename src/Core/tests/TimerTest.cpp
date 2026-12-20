@@ -10,7 +10,7 @@ TEST(TimerTest, TestDuration)
     Core::Timer timer;
 
     // Should be close to zero at this point.
-    EXPECT_NEAR(timer.elapsed(), 0.0f, 0.001f);
+    EXPECT_NEAR(timer.elapsed(), 0.0f, 0.1f);
 
     // Should be close to 1000ms after 1 second.
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));

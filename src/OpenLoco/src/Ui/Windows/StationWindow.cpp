@@ -115,6 +115,12 @@ namespace OpenLoco::Ui::Windows::Station
             self.var_846 |= (1U << enumValue(vehicleType));
         }
 
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::secondary, skin->windowPlayerColor);
+        }
+
         // Defined at the bottom of this file.
         static void onMouseUp(Window& self, WidgetIndex_t widgetIndex, const WidgetId id);
         static void prepareDraw(Window& self);
@@ -304,6 +310,7 @@ namespace OpenLoco::Ui::Windows::Station
             .viewportRotate = initViewport,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -344,9 +351,6 @@ namespace OpenLoco::Ui::Windows::Station
 
             window->setSizeBounds(Common::kMinWindowSize, Common::kMaxWindowSize);
             window->savedView.clear();
-
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::secondary, skin->windowPlayerColor);
             // 0x0048F29F end
         }
 
@@ -670,6 +674,7 @@ namespace OpenLoco::Ui::Windows::Station
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

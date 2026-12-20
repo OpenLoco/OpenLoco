@@ -58,8 +58,6 @@ namespace OpenLoco::Ui::Windows::NetworkStatus
 
         window->setWidgets(widgets);
         window->initScrollWidgets();
-        window->setColour(WindowColour::primary, Colour::black);
-        window->setColour(WindowColour::secondary, Colour::black);
 
         return *window;
     }
@@ -119,11 +117,18 @@ namespace OpenLoco::Ui::Windows::NetworkStatus
         tr.drawStringCentredClipped(origin, width, Colour::black, StringIds::buffer_1250);
     }
 
+    static void applyTheme(Window& self)
+    {
+        self.setColour(WindowColour::primary, Colour::black);
+        self.setColour(WindowColour::secondary, Colour::black);
+    }
+
     static constexpr WindowEventList kEvents = {
         .onClose = onClose,
         .onMouseUp = onMouseUp,
         .prepareDraw = prepareDraw,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

@@ -61,10 +61,13 @@ namespace OpenLoco::Ui::Windows::About
 
         window->setWidgets(_widgets);
         window->initScrollWidgets();
+    }
 
+    static void applyTheme(Window& self)
+    {
         const auto interface = ObjectManager::get<InterfaceSkinObject>();
-        window->setColour(WindowColour::primary, interface->windowTitlebarColour);
-        window->setColour(WindowColour::secondary, interface->windowOptionsColour);
+        self.setColour(WindowColour::primary, interface->windowTitlebarColour);
+        self.setColour(WindowColour::secondary, interface->windowOptionsColour);
     }
 
     // 0x0043B4AF
@@ -95,6 +98,7 @@ namespace OpenLoco::Ui::Windows::About
     static constexpr WindowEventList kEvents = {
         .onMouseUp = onMouseUp,
         .draw = draw,
+        .applyTheme = applyTheme,
     };
 
     static const WindowEventList& getEvents()

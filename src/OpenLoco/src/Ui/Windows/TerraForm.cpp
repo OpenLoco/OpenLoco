@@ -59,7 +59,6 @@ using namespace OpenLoco::GameCommands;
 
 namespace OpenLoco::Ui::Windows::Terraform
 {
-
     namespace Common
     {
         enum widx
@@ -100,6 +99,12 @@ namespace OpenLoco::Ui::Windows::Terraform
                 Widgets::Tab(Widx::kTabAdjustWater, { 3, 15 }, { 31, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tooltip_adjust_water),
                 Widgets::Tab(Widx::kTabPlantTrees, { 3, 15 }, { 31, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tooltip_plant_trees),
                 Widgets::Tab(Widx::kTabBuildWalls, { 3, 15 }, { 31, 27 }, WindowColour::secondary, ImageIds::tab, StringIds::tooltip_build_walls));
+        }
+
+        static void applyTheme(Window& self)
+        {
+            auto* skin = ObjectManager::get<InterfaceSkinObject>();
+            self.setColour(WindowColour::secondary, skin->windowTerraFormColour);
         }
 
         static void switchTab(Window& self, WidgetIndex_t widgetIndex);
@@ -899,6 +904,7 @@ namespace OpenLoco::Ui::Windows::Terraform
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -938,10 +944,6 @@ namespace OpenLoco::Ui::Windows::Terraform
             WindowManager::moveOtherWindowsDown(*window);
 
             window->setSizeFixed(PlantTrees::kWindowSize);
-
-            auto skin = ObjectManager::get<InterfaceSkinObject>();
-            window->setColour(WindowColour::secondary, skin->windowTerraFormColour);
-
             // End of 0x004BB586
 
             Ui::Windows::Main::showGridlines();
@@ -1199,6 +1201,7 @@ namespace OpenLoco::Ui::Windows::Terraform
             .toolUp = toolUp,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -1894,6 +1897,7 @@ namespace OpenLoco::Ui::Windows::Terraform
             .toolUp = toolUp,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2239,6 +2243,7 @@ namespace OpenLoco::Ui::Windows::Terraform
             .toolUp = toolUp,
             .prepareDraw = prepareDraw,
             .draw = draw,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()
@@ -2733,6 +2738,7 @@ namespace OpenLoco::Ui::Windows::Terraform
             .prepareDraw = prepareDraw,
             .draw = draw,
             .drawScroll = drawScroll,
+            .applyTheme = Common::applyTheme,
         };
 
         static const WindowEventList& getEvents()

@@ -2170,7 +2170,7 @@ namespace OpenLoco::StringIds
     constexpr StringId keyboard_shortcut_binding = 2458;
     constexpr StringId shortcut_debug_window = 2459;
     constexpr StringId toolbar_auto_menu = 2460;
-    constexpr StringId toolbar_buttons_centred = 2461;
+
     constexpr StringId signal_placement_repeat = 2462;
     constexpr StringId signal_placement_repeat_tooltip = 2463;
     constexpr StringId signal_placement_step_size = 2464;
@@ -2191,15 +2191,20 @@ namespace OpenLoco::StringIds
     constexpr StringId error_invalid_file_type = 2479;
     constexpr StringId shortcut_rotate_view_clockwise = 2480;
     constexpr StringId shortcut_rotate_view_anti_clockwise = 2481;
-    constexpr StringId frame_font = 2482;
-    constexpr StringId options_font = 2483;
-    constexpr StringId options_font_tip = 2484;
-    constexpr StringId options_font_size = 2485;
-    constexpr StringId options_font_size_tip = 2486;
-    constexpr StringId options_font_size_value = 2487;
-    constexpr StringId options_font_offset_x = 2488;
-    constexpr StringId options_font_offset_y = 2489;
-    constexpr StringId options_font_offset_tip = 2490;
+    constexpr StringId preferred_toolbar_layout = 2482;
+    constexpr StringId preferred_toolbar_layout_original_game = 2483;
+    constexpr StringId preferred_toolbar_layout_horizontally_centred = 2484;
+    constexpr StringId preferred_toolbar_layout_all_panels_on_top = 2485;
+    constexpr StringId preferred_toolbar_layout_all_panels_centred_on_top = 2486;
+    constexpr StringId frame_font = 2487;
+    constexpr StringId options_font = 2488;
+    constexpr StringId options_font_tip = 2489;
+    constexpr StringId options_font_size = 2490;
+    constexpr StringId options_font_size_tip = 2491;
+    constexpr StringId options_font_size_value = 2492;
+    constexpr StringId options_font_offset_x = 2493;
+    constexpr StringId options_font_offset_y = 2494;
+    constexpr StringId options_font_offset_tip = 2495;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;
