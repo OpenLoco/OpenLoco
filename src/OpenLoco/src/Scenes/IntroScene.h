@@ -7,4 +7,5 @@ namespace OpenLoco::Scenes::IntroScene
     void tick();
     void tickInterface();
     void update();
+    void render();
 }

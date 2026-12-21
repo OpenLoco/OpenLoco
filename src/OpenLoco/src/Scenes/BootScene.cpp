@@ -90,4 +90,8 @@ namespace OpenLoco::Scenes::BootScene
     void update()
     {
     }
+
+    void render()
+    {
+    }
 }

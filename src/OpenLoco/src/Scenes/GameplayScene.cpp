@@ -17,4 +17,9 @@ namespace OpenLoco::Scenes::GameplayScene
     {
         GameScene::update();
     }
+
+    void render()
+    {
+        GameScene::render();
+    }
 }

@@ -6,4 +6,5 @@ namespace OpenLoco::Scenes::GameScene
     void tick();
     void tickInterface();
     void update();
+    void render();
 }

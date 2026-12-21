@@ -31,4 +31,9 @@ namespace OpenLoco::Scenes::TitleScene
         GameScene::update();
     }
 
+    void render()
+    {
+        GameScene::render();
+    }
+
 }

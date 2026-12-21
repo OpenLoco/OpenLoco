@@ -8,4 +8,5 @@ namespace OpenLoco::Scenes::BootScene
     void tick();
     void tickInterface();
     void update();
+    void render();
 }

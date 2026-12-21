@@ -9,6 +9,8 @@
 #include "GameCommands/GameCommands.h"
 #include "GameState.h"
 #include "GameStateFlags.h"
+#include "Graphics/Gfx.h"
+#include "Graphics/SoftwareDrawingEngine.h"
 #include "Input.h"
 #include "Localisation/StringIds.h"
 #include "Logging.h"
@@ -279,5 +281,10 @@ namespace OpenLoco::Scenes::GameScene
         Input::processKeyboardInput();
         Ui::handleInput();
         WindowManager::dispatchUpdateAll();
+    }
+
+    void render()
+    {
+        Gfx::getDrawingEngine().render();
     }
 }

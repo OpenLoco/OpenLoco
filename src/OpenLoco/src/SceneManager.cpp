@@ -235,6 +235,34 @@ namespace OpenLoco::SceneManager
         }
     }
 
+    void render()
+    {
+        if (isSceneTransitionPending())
+        {
+            // Skip rendering current scene if a new scene is requested.
+            return;
+        }
+
+        switch (_currentScene)
+        {
+            case SceneId::boot:
+                BootScene::render();
+                break;
+            case SceneId::intro:
+                IntroScene::render();
+                break;
+            case SceneId::title:
+                TitleScene::render();
+                break;
+            case SceneId::gameplay:
+                GameplayScene::render();
+                break;
+            case SceneId::editor:
+                EditorScene::render();
+                break;
+        }
+    }
+
     void resetSceneAge()
     {
         _sceneAge = 0;
