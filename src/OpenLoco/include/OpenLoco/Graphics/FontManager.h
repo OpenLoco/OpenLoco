@@ -2,6 +2,7 @@
 
 #include "FontFace.h"
 #include <OpenLoco/Core/FileSystem.hpp>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -39,7 +40,7 @@ namespace OpenLoco::Gfx
         void shutdown();
 
         void refreshAvailableFonts();
-        const std::vector<FontDescriptor>& getAvailableFonts() const;
+        std::vector<FontDescriptor> getAvailableFonts() const;
 
         static std::vector<FontDescriptor> discoverFonts(const fs::path& bundledDir, const fs::path& userDir);
 
@@ -58,15 +59,18 @@ namespace OpenLoco::Gfx
     private:
         FontManager() = default;
 
-        void ensureInitialized() const;
+        void ensureInitializedLocked() const;
+        void initializeLocked();
+        void refreshAvailableFontsLocked();
+        bool setActiveFontLocked(const std::string& fileName);
         bool tryLoadFont(const FontDescriptor& descriptor);
         bool tryLoadFontFile(const fs::path& path, const std::string& fileName, const std::string& displayName);
         void loadFallbackFont();
-        void reloadActiveFont();
+        void reloadActiveFontLocked();
 
         mutable bool _initialized = false;
         bool _ttfInitialized = false;
-        mutable std::recursive_mutex _mutex;
+        mutable std::mutex _mutex;
         mutable std::shared_ptr<FontFace> _activeFont;
         mutable std::vector<FontDescriptor> _availableFonts;
         mutable std::string _activeFileName;

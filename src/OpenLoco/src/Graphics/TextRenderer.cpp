@@ -16,6 +16,7 @@ namespace OpenLoco::Gfx
         TextDrawFlags fontFlags;
         PaletteMap::Buffer<8> textColours{ 0 };
         std::shared_ptr<const FontFace> fontFace;
+        FontOffset fontOffset;
     };
 
     namespace Impl
@@ -97,8 +98,7 @@ namespace OpenLoco::Gfx
             const auto outlineColour = drawState.textColours[PaletteIndex::textRemap1];
             const auto shadowColour = drawState.textColours[PaletteIndex::textRemap2];
 
-            const auto offset = FontManager::get().getFontOffset();
-            const auto glyphPos = pos + Ui::Point{ offset.x, offset.y };
+            const auto glyphPos = pos + Ui::Point{ drawState.fontOffset.x, drawState.fontOffset.y };
 
             if ((drawState.fontFlags & TextDrawFlags::inset) != TextDrawFlags::none)
             {
@@ -1971,6 +1971,16 @@ namespace OpenLoco::Gfx
 
     } // namespace Impl
 
+    static TextDrawingState makeDrawState(Font font, TextDrawFlags fontFlags)
+    {
+        TextDrawingState drawState;
+        drawState.font = font;
+        drawState.fontFlags = fontFlags;
+        drawState.fontFace = FontManager::get().getActiveFont();
+        drawState.fontOffset = FontManager::get().getFontOffset();
+        return drawState;
+    }
+
     TextRenderer::TextRenderer(DrawingContext& ctx)
         : _ctx(ctx)
     {
@@ -2020,10 +2030,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawString(drawState, _ctx, rt, origin, colour, str);
     }
@@ -2032,10 +2039,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringLeft(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -2044,10 +2048,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringLeftClipped(drawState, _ctx, rt, origin, width, colour, stringId, args);
     }
@@ -2056,10 +2057,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringLeftUnderline(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -2068,10 +2066,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringLeftWrapped(drawState, _ctx, rt, origin, width, colour, stringId, args);
     }
@@ -2080,10 +2075,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringCentred(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -2092,10 +2084,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringCentredClipped(drawState, _ctx, rt, origin, width, colour, stringId, args);
     }
@@ -2104,10 +2093,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringCentredRaw(drawState, _ctx, rt, origin, linebreakCount, colour, wrappedStr);
     }
@@ -2116,10 +2102,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringCentredWrapped(drawState, _ctx, rt, origin, width, colour, stringId, args);
     }
@@ -2128,10 +2111,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringRight(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -2140,10 +2120,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringRightUnderline(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -2152,10 +2129,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringYOffsets(drawState, _ctx, rt, loc, colour, str, yOffsets);
     }
@@ -2164,10 +2138,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
-        drawState.fontFace = FontManager::get().getActiveFont();
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         Impl::drawStringTicker(drawState, _ctx, rt, origin, stringId, colour, numLinesToDisplay, numCharactersToDisplay, width);
     }

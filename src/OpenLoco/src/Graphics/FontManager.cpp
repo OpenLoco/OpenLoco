@@ -222,7 +222,12 @@ namespace OpenLoco::Gfx
 
     void FontManager::initialize()
     {
-        std::lock_guard<std::recursive_mutex> lock(_mutex);
+        std::lock_guard<std::mutex> lock(_mutex);
+        initializeLocked();
+    }
+
+    void FontManager::initializeLocked()
+    {
         if (_initialized)
         {
             return;
@@ -240,14 +245,14 @@ namespace OpenLoco::Gfx
             _ttfInitialized = true;
         }
 
-        refreshAvailableFonts();
+        refreshAvailableFontsLocked();
 
         _fontScale = std::clamp(Config::get().fontScale, kMinFontScale, kMaxFontScale);
         _fontOffset.x = std::clamp(Config::get().fontOffsetX, kMinFontOffset, kMaxFontOffset);
         _fontOffset.y = std::clamp(Config::get().fontOffsetY, kMinFontOffset, kMaxFontOffset);
 
         const auto& configuredFont = Config::get().font;
-        if (!configuredFont.empty() && setActiveFont(configuredFont))
+        if (!configuredFont.empty() && setActiveFontLocked(configuredFont))
         {
             return;
         }
@@ -260,7 +265,7 @@ namespace OpenLoco::Gfx
 
     void FontManager::shutdown()
     {
-        std::lock_guard<std::recursive_mutex> lock(_mutex);
+        std::lock_guard<std::mutex> lock(_mutex);
         _activeFont.reset();
         _availableFonts.clear();
         _activeFileName.clear();
@@ -275,11 +280,11 @@ namespace OpenLoco::Gfx
         _initialized = false;
     }
 
-    void FontManager::ensureInitialized() const
+    void FontManager::ensureInitializedLocked() const
     {
         if (!_initialized)
         {
-            const_cast<FontManager*>(this)->initialize();
+            const_cast<FontManager*>(this)->initializeLocked();
         }
     }
 
@@ -397,22 +402,33 @@ namespace OpenLoco::Gfx
 
     void FontManager::refreshAvailableFonts()
     {
+        std::lock_guard<std::mutex> lock(_mutex);
+        refreshAvailableFontsLocked();
+    }
+
+    void FontManager::refreshAvailableFontsLocked()
+    {
         _availableFonts = discoverFonts(
             getFontDirectory(Environment::PathId::fonts),
             getFontDirectory(Environment::PathId::userFonts));
     }
 
-    const std::vector<FontDescriptor>& FontManager::getAvailableFonts() const
+    std::vector<FontDescriptor> FontManager::getAvailableFonts() const
     {
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
         return _availableFonts;
     }
 
     bool FontManager::setActiveFont(const std::string& fileName)
     {
-        std::lock_guard<std::recursive_mutex> lock(_mutex);
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
+        return setActiveFontLocked(fileName);
+    }
 
+    bool FontManager::setActiveFontLocked(const std::string& fileName)
+    {
         if (fileName.empty())
         {
             loadFallbackFont();
@@ -469,8 +485,8 @@ namespace OpenLoco::Gfx
 
     std::shared_ptr<const FontFace> FontManager::getActiveFont() const
     {
-        std::lock_guard<std::recursive_mutex> lock(_mutex);
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
         if (_activeFont == nullptr)
         {
             const_cast<FontManager*>(this)->loadFallbackFont();
@@ -480,8 +496,8 @@ namespace OpenLoco::Gfx
 
     void FontManager::setFontScale(float scale)
     {
-        std::lock_guard<std::recursive_mutex> lock(_mutex);
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
 
         scale = std::clamp(scale, kMinFontScale, kMaxFontScale);
         if (scale == _fontScale)
@@ -490,19 +506,20 @@ namespace OpenLoco::Gfx
         }
 
         _fontScale = scale;
-        reloadActiveFont();
+        reloadActiveFontLocked();
     }
 
     float FontManager::getFontScale() const
     {
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
         return _fontScale;
     }
 
     void FontManager::setFontOffset(int32_t x, int32_t y)
     {
-        std::lock_guard<std::recursive_mutex> lock(_mutex);
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
 
         _fontOffset.x = std::clamp(x, kMinFontOffset, kMaxFontOffset);
         _fontOffset.y = std::clamp(y, kMinFontOffset, kMaxFontOffset);
@@ -510,14 +527,15 @@ namespace OpenLoco::Gfx
 
     FontOffset FontManager::getFontOffset() const
     {
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
         return _fontOffset;
     }
 
-    void FontManager::reloadActiveFont()
+    void FontManager::reloadActiveFontLocked()
     {
         const auto activeFileName = _activeFileName;
-        if (activeFileName.empty() || !setActiveFont(activeFileName))
+        if (activeFileName.empty() || !setActiveFontLocked(activeFileName))
         {
             loadFallbackFont();
         }
@@ -525,13 +543,15 @@ namespace OpenLoco::Gfx
 
     std::string FontManager::getActiveFontFileName() const
     {
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
         return _activeFileName;
     }
 
     std::string FontManager::getActiveFontDisplayName() const
     {
-        ensureInitialized();
+        std::lock_guard<std::mutex> lock(_mutex);
+        ensureInitializedLocked();
         return _activeDisplayName;
     }
 

@@ -919,7 +919,7 @@ namespace OpenLoco::Ui::Windows::Options
         {
             auto& fontManager = Gfx::FontManager::get();
             fontManager.refreshAvailableFonts();
-            const auto& fonts = fontManager.getAvailableFonts();
+            const auto fonts = fontManager.getAvailableFonts();
             if (fonts.empty())
             {
                 return;
@@ -947,7 +947,7 @@ namespace OpenLoco::Ui::Windows::Options
                 return;
             }
 
-            const auto& fonts = Gfx::FontManager::get().getAvailableFonts();
+            const auto fonts = Gfx::FontManager::get().getAvailableFonts();
             if (itemIndex < 0 || static_cast<size_t>(itemIndex) >= fonts.size())
             {
                 return;
