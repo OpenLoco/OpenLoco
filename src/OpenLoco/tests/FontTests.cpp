@@ -2,6 +2,7 @@
 #include <OpenLoco/Core/FileSystem.hpp>
 #include <OpenLoco/Graphics/Font.h>
 #include <OpenLoco/Graphics/FontManager.h>
+#include <OpenLoco/Platform/Platform.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -13,6 +14,11 @@ namespace
 {
     fs::path getFontsDirectory()
     {
+        const auto env = OpenLoco::Platform::getEnvironmentVariable("OPENLOCO_FONTS_DIR");
+        if (!env.empty())
+        {
+            return fs::path(env);
+        }
         return fs::path(OPENLOCO_PROJECT_PATH) / "data" / "fonts";
     }
 
