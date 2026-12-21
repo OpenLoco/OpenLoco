@@ -3,6 +3,7 @@
 - Feature: [#3979] The company and time panels can now be placed next to the top toolbar when centred.
 - Fix: [#4134] Scenario editor crashes after saving a scenario.
 - Fix: [#4142] Open windows do not change colour when switching interface skin object.
+- Fix: [#4147] Tutorial inputs being played back at hyper speed.
 
 26.12 (2026-12-06)
 ------------------------------------------------------------------------
