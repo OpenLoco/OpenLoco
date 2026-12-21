@@ -43,7 +43,14 @@ if (NOT SDL3_ttf_FOUND)
     set(SDLTTF_HARFBUZZ OFF CACHE BOOL "" FORCE)
     set(SDLTTF_PLUTOSVG OFF CACHE BOOL "" FORCE)
 
-    set(OPENLOCO_SAVED_BUILD_SHARED_LIBS "${BUILD_SHARED_LIBS}")
+    # SDL_ttf uses BUILD_SHARED_LIBS to choose its target; force a static
+    # build so it links against the static SDL3 target we already found.
+    if (DEFINED BUILD_SHARED_LIBS)
+        set(OPENLOCO_SDLTTF_SAVED_BUILD_SHARED_LIBS "${BUILD_SHARED_LIBS}")
+        set(OPENLOCO_SDLTTF_HAD_BUILD_SHARED_LIBS TRUE)
+    else()
+        set(OPENLOCO_SDLTTF_HAD_BUILD_SHARED_LIBS FALSE)
+    endif()
     set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
     FetchContent_Declare(
@@ -55,7 +62,13 @@ if (NOT SDL3_ttf_FOUND)
     )
     FetchContent_MakeAvailable(SDL3_ttf)
 
-    set(BUILD_SHARED_LIBS "${OPENLOCO_SAVED_BUILD_SHARED_LIBS}" CACHE BOOL "" FORCE)
+    if (OPENLOCO_SDLTTF_HAD_BUILD_SHARED_LIBS)
+        set(BUILD_SHARED_LIBS "${OPENLOCO_SDLTTF_SAVED_BUILD_SHARED_LIBS}" CACHE BOOL "" FORCE)
+    else()
+        unset(BUILD_SHARED_LIBS CACHE)
+    endif()
+    unset(OPENLOCO_SDLTTF_SAVED_BUILD_SHARED_LIBS)
+    unset(OPENLOCO_SDLTTF_HAD_BUILD_SHARED_LIBS)
 endif()
 
 find_package(PNG REQUIRED)
