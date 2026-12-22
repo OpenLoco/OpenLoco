@@ -223,6 +223,7 @@ namespace OpenLoco::Ui
         SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
 
         return props;
     }
@@ -263,7 +264,15 @@ namespace OpenLoco::Ui
         auto& drawingEngine = Gfx::getDrawingEngine();
         drawingEngine.initialize(_window);
         drawingEngine.setVSync(cfg.vsync);
-        drawingEngine.resize(width, height);
+
+        int32_t pixelWidth = 0;
+        int32_t pixelHeight = 0;
+        if (!SDL_GetWindowSizeInPixels(_window, &pixelWidth, &pixelHeight))
+        {
+            pixelWidth = static_cast<int32_t>(width);
+            pixelHeight = static_cast<int32_t>(height);
+        }
+        drawingEngine.resize(pixelWidth, pixelHeight);
 
         // SDL2 always activated text input by default on desktop platforms, SDL3 does not.
         // TODO: Do this properly and activate/deactivate depending on textbox focus, we should also
