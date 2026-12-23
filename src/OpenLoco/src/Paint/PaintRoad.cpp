@@ -490,15 +490,22 @@ namespace OpenLoco::Paint
 
         session.setItemType(Ui::ViewportInteraction::InteractionItem::road);
 
-        // This is an ImageId but it has no image index set!
-        auto baseRoadImageColour = ImageId(0, CompanyManager::getCompanyColour(elRoad.owner()));
+        const auto companyColour = CompanyManager::getCompanyColour(elRoad.owner());
+        auto baseRoadImageColour = ImageId(0, companyColour);
 
         if (elRoad.isGhost() || elRoad.isAiAllocated())
         {
             session.setItemType(Ui::ViewportInteraction::InteractionItem::noInteraction);
-            baseRoadImageColour = Gfx::applyGhostToImage(0);
 
-            // TODO: apply company colour if playerCompanyID != elTrack.owner()?
+            const auto playerCompanyId = CompanyManager::getControllingId();
+            if (playerCompanyId != elRoad.owner())
+            {
+                baseRoadImageColour = Gfx::applyColouredGhostToImage(0, companyColour);
+            }
+            else
+            {
+                baseRoadImageColour = Gfx::applyGhostToImage(0);
+            }
         }
 
         RoadPaintCommon roadSession{ baseRoadImageColour.withIndex(roadObj->image), baseRoadImageColour, roadObj->tunnel };
