@@ -1,21 +1,23 @@
 #include "Paint/PaintTile.h"
 #include "Graphics/Colour.h"
+#include "Graphics/ImageId.h"
 #include "Graphics/ImageIds.h"
-#include "Graphics/RenderTarget.h"
-#include "Input.h"
 #include "Map/BuildingElement.h"
 #include "Map/IndustryElement.h"
 #include "Map/MapSelection.h"
 #include "Map/RoadElement.h"
-#include "Map/SignalElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
 #include "Map/TreeElement.h"
 #include "Map/WallElement.h"
 #include "Objects/BridgeObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/World.hpp"
 #include "Paint/Paint.h"
 #include "Paint/PaintBridge.h"
 #include "Paint/PaintBuilding.h"
@@ -27,9 +29,14 @@
 #include "Paint/PaintTrack.h"
 #include "Paint/PaintTree.h"
 #include "Paint/PaintWall.h"
-#include "Ui.h"
 #include "Ui/ViewportInteraction.h"
+#include "Viewport.hpp"
 #include "World/Station.h"
+#include <array>
+#include <cstdint>
+#include <iterator>
+#include <limits>
+#include <optional>
 
 using namespace OpenLoco::Ui::ViewportInteraction;
 using namespace OpenLoco::World;
@@ -294,7 +301,7 @@ namespace OpenLoco::Paint
     // 0x00461CF8
     void paintTileElements(PaintSession& session, const World::Pos2& loc)
     {
-        if (!World::drawableCoords(loc))
+        if (!World::TileManager::drawableCoords(loc))
         {
             paintVoid(session, loc);
             return;
@@ -374,7 +381,7 @@ namespace OpenLoco::Paint
     // 0x004617C6
     void paintTileElements2(PaintSession& session, const World::Pos2& loc)
     {
-        if (!World::drawableCoords(loc))
+        if (!World::TileManager::drawableCoords(loc))
         {
             return;
         }

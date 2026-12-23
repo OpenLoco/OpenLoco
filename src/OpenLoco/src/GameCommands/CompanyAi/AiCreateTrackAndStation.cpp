@@ -1,12 +1,20 @@
 #include "GameCommands/CompanyAi/AiCreateTrackAndStation.h"
+#include "Economy/Currency.h"
 #include "Economy/Expenditures.h"
+#include "GameCommands/GameCommands.h"
 #include "GameCommands/Track/CreateTrack.h"
 #include "GameCommands/Track/CreateTrainStation.h"
 #include "Map/BuildingElement.h"
+#include "Map/QuarterTile.h"
+#include "Map/Tile.h"
 #include "Map/TileClearance.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Objects/BuildingObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/World.hpp"
+#include <cstdint>
 
 namespace OpenLoco::GameCommands
 {
@@ -48,7 +56,7 @@ namespace OpenLoco::GameCommands
         {
             if (!hasFlags(flags, Flags::apply))
             {
-                if (World::validCoords(trackPos))
+                if (World::TileManager::validCoords(trackPos))
                 {
                     auto tile = World::TileManager::get(trackPos);
                     bool passedSurface = false;

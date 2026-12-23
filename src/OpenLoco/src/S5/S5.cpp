@@ -9,25 +9,38 @@
 #include "Game.h"
 #include "GameState.h"
 #include "GameStateFlags.h"
+#include "Graphics/Colour.h"
+#include "Graphics/Gfx.h"
 #include "Gui.h"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
 #include "Localisation/StringManager.h"
+#include "Location.hpp"
 #include "Map/BuildingElement.h"
 #include "Map/IndustryElement.h"
 #include "Map/RoadElement.h"
 #include "Map/SignalElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
 #include "Map/TreeElement.h"
 #include "Map/WallElement.h"
+#include "Objects/Object.h"
 #include "Objects/ObjectIndex.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/ScenarioTextObject.h"
 #include "OpenLoco.h"
+#include "OpenLoco/Core/Exception.hpp"
+#include "OpenLoco/Core/FileStream.h"
+#include "OpenLoco/Core/Stream.hpp"
+#include "OpenLoco/Diagnostics/Logging.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Utility/String.hpp"
 #include "S5/S5File.h"
+#include "S5/S5GameState.h"
 #include "S5/S5Options.h"
 #include "S5/S5TileElement.h"
 #include "S5/SawyerStream.h"
@@ -36,19 +49,30 @@
 #include "Scenario/ScenarioOptions.h"
 #include "Scenario/ScenarioPreview.h"
 #include "SceneManager.h"
+#include "Types.hpp"
 #include "Ui/ProgressBar.h"
+#include "Ui/Window.h"
 #include "Ui/WindowManager.h"
 #include "Vehicles/OrderManager.h"
 #include "World/CompanyManager.h"
 #include "World/IndustryManager.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
 #include "World/TownManager.h"
-#include <OpenLoco/Core/Exception.hpp>
-#include <OpenLoco/Core/Stream.hpp>
-#include <OpenLoco/Diagnostics/Logging.h>
-#include <OpenLoco/Utility/String.hpp>
-#include <fstream>
-#include <iomanip>
+#include "ZoomLevel.hpp"
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <iterator>
+#include <memory>
+#include <span>
+#include <stdexcept>
+#include <string.h>
+#include <string>
+#include <utility>
+#include <vector>
 
 using namespace OpenLoco::World;
 using namespace OpenLoco::Ui;
@@ -142,9 +166,9 @@ namespace OpenLoco::S5
         ts.road.clear();
         ts.industry.clear();
 
-        if (ts.entries.size() != World::TileManager::kMaxElements)
+        if (ts.entries.size() != World::TileManager::getMaxElements())
         {
-            ts.entries.assign(World::TileManager::kMaxElements, World::TileElementEntry::empty());
+            ts.entries.assign(World::TileManager::getMaxElements(), World::TileElementEntry::empty());
         }
         else
         {

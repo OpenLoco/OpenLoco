@@ -4,11 +4,12 @@
 #include "TileClearance.h"
 #include "TileElement.h"
 #include "TileElementEntry.h"
+#include "Types.hpp"
 #include <OpenLoco/Core/EnumFlags.hpp>
 #include <OpenLoco/Core/Store.hpp>
-#include <array>
+#include <OpenLoco/Engine/Types.hpp>
+#include <OpenLoco/Engine/World.hpp>
 #include <cstdint>
-#include <set>
 #include <span>
 
 namespace OpenLoco::World
@@ -28,10 +29,12 @@ namespace OpenLoco::GameCommands
 
 namespace OpenLoco::World::TileManager
 {
-    constexpr size_t kMaxElements = 3 * kMapColumns * kMapRows;
-    constexpr size_t kMaxElementsOnOneTile = 1024; // If you exceed this then the game may buffer overflow in certain situations
-    constexpr size_t kMaxUsableElements = kMaxElements - kMaxElementsOnOneTile;
     const TileElement* const kInvalidTile = reinterpret_cast<const TileElement*>(static_cast<intptr_t>(-1));
+
+    constexpr size_t kMaxElementsOnOneTile = 1024; // If you exceed this then the game may buffer overflow in certain situations
+    constexpr uint16_t kMinMapDimension = 32;
+    constexpr uint16_t kDefaultMapDimension = 384;
+    constexpr uint16_t kMaxMapDimension = 384;
 
     enum class ElementPositionFlags : uint8_t
     {
@@ -132,4 +135,20 @@ namespace OpenLoco::World::TileManager
     void setTerrainStyleAsClearedAtHeight(const Pos3& pos);
     uint32_t adjustSurfaceHeight(World::Pos2 pos, SmallZ targetBaseZ, uint8_t slopeFlags, World::TileClearance::RemovedBuildings& removedBuildings, GameCommands::Flags flags);
     uint32_t adjustWaterHeight(World::Pos2 pos, SmallZ targetHeight, World::TileClearance::RemovedBuildings& removedBuildings, GameCommands::Flags flags);
+
+    void setMapSize(coord_t cols, coord_t rows);
+    coord_t getMapRows();
+    coord_t getMapColumns();
+    coord_t getMapPitch();
+    int32_t getMapHeight();
+    int32_t getMapWidth();
+    uint32_t getMapSize();
+    uint32_t getMaxElements();
+
+    bool validCoords(const Pos2& coords);
+    bool validCoords(const TilePos2& coords);
+    TilePos2 clampTileCoords(const TilePos2& coords);
+    Pos2 clampCoords(const Pos2& coords);
+
+    bool drawableCoords(const Pos2& coords);
 }

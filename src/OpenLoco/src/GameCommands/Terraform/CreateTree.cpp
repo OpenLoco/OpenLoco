@@ -11,12 +11,16 @@
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/TreeObject.h"
-#include "OpenLoco.h"
+#include "OpenLoco/Engine/World.hpp"
 #include "Scenario/Scenario.h"
 #include "Scenario/ScenarioOptions.h"
 #include "Ui/WindowManager.h"
 #include "ViewportManager.h"
 #include "World/TownManager.h"
+#include "ZoomLevel.hpp"
+#include <array>
+#include <cstdint>
+#include <limits>
 
 namespace OpenLoco::GameCommands
 {
@@ -47,7 +51,7 @@ namespace OpenLoco::GameCommands
             return kFailure;
         }
 
-        if (!World::validCoords(args.pos))
+        if (!World::TileManager::validCoords(args.pos))
         {
             return kFailure;
         }

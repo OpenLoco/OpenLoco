@@ -7,26 +7,44 @@
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
+#include "Message.h"
 #include "MessageManager.h"
 #include "Objects/IndustryObject.h"
+#include "OpenLoco/Core/LocoFixedVector.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
+#include "S5/Limits.h"
 #include "Scenario/ScenarioManager.h"
 #include "SceneManager.h"
+#include "Types.hpp"
 #include "Ui/Window.h"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
 #include "Ui/Windows/Construction/Construction.h"
 #include "Vehicles/OrderManager.h"
 #include "Vehicles/VehicleManager.h"
+#include "World/Company.h"
 #include "World/CompanyManager.h"
 #include "World/IndustryManager.h"
+#include "World/Station.h"
+#include "World/Town.h"
 #include "World/TownManager.h"
-
-#include <OpenLoco/Math/Vector.hpp>
+#include <algorithm>
 #include <bitset>
+#include <cmath>
+#include <cstdint>
+#include <iterator>
+#include <limits>
 #include <numeric>
 #include <sfl/static_vector.hpp>
+#include <span>
+#include <utility>
 
 using namespace OpenLoco::Ui;
 using namespace OpenLoco::World;
@@ -469,7 +487,7 @@ namespace OpenLoco::StationManager
             for (; searchOffset.x < catchmentSize.x; ++searchOffset.x)
             {
                 const auto searchLoc = initialLoc + searchOffset;
-                if (!World::validCoords(searchLoc))
+                if (!World::TileManager::validCoords(searchLoc))
                 {
                     continue;
                 }
@@ -599,7 +617,7 @@ namespace OpenLoco::StationManager
     // 0x0048F8A0
     StationId allocateNewStation(const World::Pos3 pos, const CompanyId owner, const uint8_t mode)
     {
-        if (!World::validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             GameCommands::setErrorTitle(StringIds::off_edge_of_map);
             return StationId::null;

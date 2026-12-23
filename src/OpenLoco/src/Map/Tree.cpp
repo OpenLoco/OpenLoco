@@ -10,15 +10,20 @@
 #include "Objects/TreeObject.h"
 #include "Random.h"
 #include "Scenario/Scenario.h"
-#include "Ui/ViewportInteraction.h"
+#include <Objects/Object.h>
+#include <OpenLoco/Engine/World.hpp>
 #include <OpenLoco/Math/Trigonometry.hpp>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <vector>
 
 namespace OpenLoco::World
 {
     // 0x004BDF19
     std::optional<uint8_t> getRandomTreeTypeFromSurface(const World::TilePos2& loc, bool unk)
     {
-        if (!World::validCoords(loc))
+        if (!World::TileManager::validCoords(loc))
         {
             return {};
         }

@@ -1,24 +1,20 @@
 #include "GameCommands/Terraform/CreateWall.h"
-#include "Economy/Economy.h"
 #include "Economy/Expenditures.h"
 #include "GameCommands/GameCommands.h"
 #include "Localisation/StringIds.h"
-#include "Map/QuarterTile.h"
 #include "Map/SurfaceElement.h"
 #include "Map/TileClearance.h"
+#include "Map/TileElement.h"
 #include "Map/TileManager.h"
-#include "Map/TreeElement.h"
 #include "Map/WallElement.h"
-#include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/WallObject.h"
-#include "OpenLoco.h"
-#include "Scenario/Scenario.h"
+#include "OpenLoco/Engine/World.hpp"
 #include "Scenario/ScenarioOptions.h"
-#include "Ui/WindowManager.h"
 #include "ViewportManager.h"
-#include "World/TownManager.h"
-#include <OpenLoco/Core/EnumFlags.hpp>
+#include "ZoomLevel.hpp"
+#include <array>
+#include <cstdint>
 
 using namespace OpenLoco::World;
 
@@ -81,7 +77,7 @@ namespace OpenLoco::GameCommands
     // 0x004C4A3B
     static bool canConstructWall(World::Pos3 pos, SmallZ baseZ, SmallZ clearZ, uint8_t targetEdge)
     {
-        if (!drawableCoords(World::Pos2(pos)))
+        if (!World::TileManager::drawableCoords(World::Pos2(pos)))
         {
             setErrorText(StringIds::off_edge_of_map);
             return false;
@@ -144,7 +140,7 @@ namespace OpenLoco::GameCommands
         }
         setPosition(World::Pos3(args.pos.x + World::kTileSize / 2, args.pos.y + World::kTileSize / 2, zPos));
 
-        if (!World::validCoords(args.pos))
+        if (!World::TileManager::validCoords(args.pos))
         {
             return kFailure;
         }

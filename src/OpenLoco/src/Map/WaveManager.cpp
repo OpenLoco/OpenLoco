@@ -1,17 +1,22 @@
 #include "Map/WaveManager.h"
-#include "Engine/Limits.h"
 #include "Game.h"
 #include "GameState.h"
 #include "GameStateFlags.h"
+#include "Location.hpp"
 #include "Map/SurfaceElement.h"
+#include "Map/Tile.h"
 #include "Map/TileManager.h"
 #include "Map/Wave.h"
+#include "OpenLoco/Core/LocoFixedVector.hpp"
+#include "OpenLoco/Core/Prng.h"
+#include "OpenLoco/Engine/World.hpp"
 #include "Random.h"
+#include "S5/Limits.h"
 #include "Scenario/ScenarioManager.h"
 #include "Ui/WindowManager.h"
 #include "ViewportManager.h"
-#include <OpenLoco/Core/LocoFixedVector.hpp>
-#include <OpenLoco/Core/Prng.h>
+#include "ZoomLevel.hpp"
+#include <cstdint>
 
 namespace OpenLoco::World::WaveManager
 {
@@ -60,7 +65,7 @@ namespace OpenLoco::World::WaveManager
         for (const auto& offset : _offsets)
         {
             auto searchLoc = pos + offset;
-            if (!World::validCoords(searchLoc))
+            if (!World::TileManager::validCoords(searchLoc))
             {
                 return;
             }
