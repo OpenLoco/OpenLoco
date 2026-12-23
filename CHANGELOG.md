@@ -1,6 +1,7 @@
 26.12+ (???)
 ------------------------------------------------------------------------
 - Feature: [#3979] The company and time panels can now be placed next to the top toolbar when centred.
+- Fix: [#4047] The top toolbar is not resizing properly (cut off) when the main game window is resized.
 - Fix: [#4134] Scenario editor crashes after saving a scenario.
 - Fix: [#4142] Open windows do not change colour when switching interface skin object.
 - Fix: [#4151] The game is rendered blurry on high density displays when the OS applies display scaling.

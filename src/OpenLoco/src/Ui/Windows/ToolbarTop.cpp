@@ -1619,7 +1619,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
 
         // Adjust toolbar width as needed
         int32_t x = std::max(0, (Ui::width() - totalWidth) / 2);
-        if (self.x != x)
+        if (self.x != x || self.width != totalWidth)
         {
             self.invalidate();
             self.x = x;
@@ -1644,7 +1644,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
     {
         // Adjust toolbar width as needed
         int32_t x = 0;
-        if (self.x != x)
+        if (self.x != x || self.width != Ui::width())
         {
             self.invalidate();
             self.width = Ui::width();
