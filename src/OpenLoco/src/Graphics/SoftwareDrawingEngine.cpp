@@ -96,7 +96,8 @@ namespace OpenLoco::Gfx
     void SoftwareDrawingEngine::resize(const int32_t width, const int32_t height)
     {
         // Scale the width and height by configured scale factor
-        const auto scaleFactor = Config::get().scaleFactor;
+        const auto pixelDensity = SDL_GetWindowPixelDensity(_window);
+        const auto scaleFactor = Config::get().scaleFactor * (pixelDensity > 0.0f ? pixelDensity : 1.0f);
         const auto scaledWidth = (int32_t)(width / scaleFactor);
         const auto scaledHeight = (int32_t)(height / scaleFactor);
 
@@ -170,7 +171,7 @@ namespace OpenLoco::Gfx
         {
             const auto scale = std::ceil(scaleFactor);
 
-            _scaledScreenTexture = SDL_CreateTexture(_renderer, outputFormat, SDL_TEXTUREACCESS_TARGET, width * scale, height * scale);
+            _scaledScreenTexture = SDL_CreateTexture(_renderer, outputFormat, SDL_TEXTUREACCESS_TARGET, scaledWidth * scale, scaledHeight * scale);
             if (_scaledScreenTexture == nullptr)
             {
                 Logging::error("SDL_CreateTexture (_scaledScreenTexture) failed: {}", SDL_GetError());
@@ -360,8 +361,7 @@ namespace OpenLoco::Gfx
             return;
         }
 
-        const auto scaleFactor = Config::get().scaleFactor;
-        if (scaleFactor > 1.0f)
+        if (_scaledScreenTexture != nullptr)
         {
             // Copy screen texture to the scaled texture.
             if (!SDL_SetRenderTarget(_renderer, _scaledScreenTexture))
