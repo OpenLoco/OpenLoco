@@ -577,7 +577,15 @@ namespace OpenLoco::Paint
             }
             else if (elRoad.hasGhostMods() && (ghostMods & (1U << mod)))
             {
-                roadExtraBaseImage = Gfx::applyGhostToImage(roadExtraObj->image);
+                const auto playerCompanyId = CompanyManager::getControllingId();
+                if (playerCompanyId != elRoad.owner())
+                {
+                    roadExtraBaseImage = Gfx::applyColouredGhostToImage(roadExtraObj->image, companyColour);
+                }
+                else
+                {
+                    roadExtraBaseImage = Gfx::applyGhostToImage(roadExtraObj->image);
+                }
             }
             else
             {

@@ -325,7 +325,15 @@ namespace OpenLoco::Paint
             }
             else if (elTrack.hasGhostMods() && ghostMods & (1 << mod))
             {
-                trackExtraBaseImage = Gfx::applyGhostToImage(trackExtraObj->image);
+                const auto playerCompanyId = CompanyManager::getControllingId();
+                if (playerCompanyId != elTrack.owner())
+                {
+                    trackExtraBaseImage = Gfx::applyColouredGhostToImage(trackExtraObj->image, companyColour);
+                }
+                else
+                {
+                    trackExtraBaseImage = Gfx::applyGhostToImage(trackExtraObj->image);
+                }
             }
             else
             {
