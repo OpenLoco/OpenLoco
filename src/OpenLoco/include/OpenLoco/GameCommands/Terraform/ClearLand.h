@@ -1,7 +1,7 @@
 #pragma once
 
 #include "GameCommands/GameCommands.h"
-#include <Map/TileClearance.h>
+#include "Map/TileClearance.h"
 
 namespace OpenLoco::GameCommands
 {
