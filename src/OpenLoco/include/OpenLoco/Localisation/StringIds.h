@@ -2196,6 +2196,15 @@ namespace OpenLoco::StringIds
     constexpr StringId preferred_toolbar_layout_horizontally_centred = 2484;
     constexpr StringId preferred_toolbar_layout_all_panels_on_top = 2485;
     constexpr StringId preferred_toolbar_layout_all_panels_centred_on_top = 2486;
+    constexpr StringId frame_font = 2487;
+    constexpr StringId options_font = 2488;
+    constexpr StringId options_font_tip = 2489;
+    constexpr StringId options_font_size = 2490;
+    constexpr StringId options_font_size_tip = 2491;
+    constexpr StringId options_font_size_value = 2492;
+    constexpr StringId options_font_offset_x = 2493;
+    constexpr StringId options_font_offset_y = 2494;
+    constexpr StringId options_font_offset_tip = 2495;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

@@ -39,5 +39,7 @@ namespace OpenLoco::Gfx
         void drawImageMasked(ZoomLevel zoom, const Ui::Point& worldPos, const ImageId& image, const ImageId& maskImage) override;
         void drawImageSolid(const Ui::Point& pos, const ImageId& image, PaletteIndex_t paletteIndex) override;
         void drawImagePaletteSet(const Ui::Point& pos, const ImageId& image, PaletteMap::View palette, const G1Element* noiseImage) override;
+        void drawGlyph(const Ui::Point& pos, const Glyph& glyph, PaletteIndex_t colour) override;
+        void drawGlyphOutlined(const Ui::Point& pos, const Glyph& glyph, PaletteIndex_t mainColour, PaletteIndex_t outlineColour) override;
     };
 }
