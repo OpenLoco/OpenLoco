@@ -296,7 +296,12 @@ namespace OpenLoco
             Config::get().locoInstallPath = options.locomotionDataPath.value();
         }
         Environment::setLocale();
-        Environment::resolvePaths();
+
+        // Help and version do not need the Locomotion game files.
+        if (options.action != CommandLineAction::help && options.action != CommandLineAction::version)
+        {
+            Environment::resolvePaths();
+        }
 
         auto ret = runCommandLineOnlyCommand(options);
         if (ret)
