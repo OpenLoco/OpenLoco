@@ -6,6 +6,7 @@
 - Fix: [#4142] Open windows do not change colour when switching interface skin object.
 - Fix: [#4151] The game is rendered blurry on high density displays when the OS applies display scaling.
 - Fix: [#4153] Window scaling uses an incorrectly sized texture, causing excessive memory usage.
+- Fix: [#4160] The --version and --help options do not work without the Locomotion game files.
 
 26.12 (2026-12-06)
 ------------------------------------------------------------------------
