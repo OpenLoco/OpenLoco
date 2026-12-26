@@ -269,15 +269,22 @@ namespace OpenLoco::Paint
         session.setItemType(Ui::ViewportInteraction::InteractionItem::track);
         const auto* trackObj = ObjectManager::get<TrackObject>(elTrack.trackObjectId());
 
-        // This is an ImageId but it has no image index set!
-        auto baseTrackImageColour = ImageId(0, CompanyManager::getCompanyColour(elTrack.owner()));
+        const auto companyColour = CompanyManager::getCompanyColour(elTrack.owner());
+        auto baseTrackImageColour = ImageId(0, companyColour);
 
         if (elTrack.isGhost() || elTrack.isAiAllocated())
         {
             session.setItemType(Ui::ViewportInteraction::InteractionItem::noInteraction);
-            baseTrackImageColour = Gfx::applyGhostToImage(0);
 
-            // TODO: apply company colour if playerCompanyID != elTrack.owner()?
+            const auto playerCompanyId = CompanyManager::getControllingId();
+            if (playerCompanyId != elTrack.owner())
+            {
+                baseTrackImageColour = Gfx::applyColouredGhostToImage(0, companyColour);
+            }
+            else
+            {
+                baseTrackImageColour = Gfx::applyGhostToImage(0);
+            }
         }
 
         TrackPaintCommon trackSession{ baseTrackImageColour.withIndex(trackObj->image), baseTrackImageColour, trackObj->tunnel };
@@ -318,7 +325,15 @@ namespace OpenLoco::Paint
             }
             else if (elTrack.hasGhostMods() && ghostMods & (1 << mod))
             {
-                trackExtraBaseImage = Gfx::applyGhostToImage(trackExtraObj->image);
+                const auto playerCompanyId = CompanyManager::getControllingId();
+                if (playerCompanyId != elTrack.owner())
+                {
+                    trackExtraBaseImage = Gfx::applyColouredGhostToImage(trackExtraObj->image, companyColour);
+                }
+                else
+                {
+                    trackExtraBaseImage = Gfx::applyGhostToImage(trackExtraObj->image);
+                }
             }
             else
             {

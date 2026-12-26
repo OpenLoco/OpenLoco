@@ -160,6 +160,7 @@ namespace OpenLoco::Gfx
     }
 
     [[nodiscard]] ImageId applyGhostToImage(uint32_t imageIndex);
+    [[nodiscard]] ImageId applyColouredGhostToImage(uint32_t imageIndex, Colour companyColour);
     [[nodiscard]] constexpr uint32_t getImageIndex(uint32_t imageId) { return imageId & 0x7FFFF; }
 
     // Invalidates the entire screen.

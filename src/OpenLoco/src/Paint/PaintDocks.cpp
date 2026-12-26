@@ -62,9 +62,16 @@ namespace OpenLoco::Paint
         if (elStation.isGhost())
         {
             session.setItemType(Ui::ViewportInteraction::InteractionItem::noInteraction);
-            baseColour = Gfx::applyGhostToImage(0);
 
-            // TODO: apply company colour if playerCompanyID != elTrack.owner()?s
+            const auto playerCompanyId = CompanyManager::getControllingId();
+            if (playerCompanyId != elStation.owner())
+            {
+                baseColour = Gfx::applyColouredGhostToImage(0, companyColour);
+            }
+            else
+            {
+                baseColour = Gfx::applyGhostToImage(0);
+            }
         }
 
         // Combine this with any imageId
