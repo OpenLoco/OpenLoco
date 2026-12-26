@@ -48,22 +48,6 @@
 
 namespace OpenLoco::Version
 {
-#ifndef OPENLOCO_VERSION_TAG
-#    define OPENLOCO_VERSION_TAG "unknown"
-#endif
-
-#ifndef OPENLOCO_BRANCH
-#    define OPENLOCO_BRANCH "unknown"
-#endif
-
-#ifndef OPENLOCO_COMMIT_SHA1_SHORT
-#    define OPENLOCO_COMMIT_SHA1_SHORT "unknown"
-#endif
-
-    constexpr const char* kVersionTag = OPENLOCO_VERSION_TAG;
-    constexpr const char* kBranch = OPENLOCO_BRANCH;
-    constexpr const char* kCommitSha1Short = OPENLOCO_COMMIT_SHA1_SHORT;
-
     static const char kVersion[] = OPENLOCO_NAME ", "
         #ifdef OPENLOCO_VERSION_TAG
             OPENLOCO_VERSION_TAG
@@ -71,21 +55,21 @@ namespace OpenLoco::Version
             #error "OPENLOCO_VERSION_TAG Not set. Rerun CMake."
         #endif
 
-        #if defined(OPENLOCO_BRANCH) || defined(OPENLOCO_COMMIT_SHA1_SHORT) || !defined(NDEBUG)
-            " ("
-            #if defined(OPENLOCO_BRANCH) && defined(OPENLOCO_COMMIT_SHA1_SHORT)
-                OPENLOCO_COMMIT_SHA1_SHORT " on " OPENLOCO_BRANCH
-            #elif defined(OPENLOCO_COMMIT_SHA1_SHORT)
-                OPENLOCO_COMMIT_SHA1_SHORT
-            #elif defined(OPENLOCO_BRANCH)
-                OPENLOCO_BRANCH
-            #endif
-
-            #ifndef NDEBUG
-                ", DEBUG"
-            #endif
-                ")"
+        " ("
+        #if defined(OPENLOCO_BRANCH) && defined(OPENLOCO_COMMIT_SHA1_SHORT)
+            OPENLOCO_COMMIT_SHA1_SHORT " on " OPENLOCO_BRANCH
+        #elif defined(OPENLOCO_COMMIT_SHA1_SHORT)
+            OPENLOCO_COMMIT_SHA1_SHORT
+        #elif defined(OPENLOCO_BRANCH)
+            OPENLOCO_BRANCH
+        #else
+            "Unknown Git commit"
         #endif
+
+        #ifndef NDEBUG
+            ", DEBUG"
+        #endif
+        ")"
         ;
 
     static const char kPlatform[] = OPENLOCO_PLATFORM " (" OPENLOCO_ARCHITECTURE ")";
