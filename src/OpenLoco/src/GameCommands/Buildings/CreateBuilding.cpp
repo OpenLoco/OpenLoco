@@ -1,5 +1,8 @@
 #include "GameCommands/Buildings/CreateBuilding.h"
+#include "Economy/Currency.h"
 #include "Economy/Economy.h"
+#include "Economy/Expenditures.h"
+#include "GameCommands/GameCommands.h"
 #include "Localisation/StringIds.h"
 #include "Map/AnimationManager.h"
 #include "Map/BuildingElement.h"
@@ -9,6 +12,8 @@
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
 #include "Map/TileClearance.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
 #include "Map/TreeElement.h"
@@ -16,11 +21,15 @@
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/ScaffoldingObject.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
 #include "Scenario/ScenarioOptions.h"
 #include "ViewportManager.h"
 #include "World/Industry.h"
 #include "World/Station.h"
 #include "World/TownManager.h"
+#include <algorithm>
+#include <cstdint>
 
 namespace OpenLoco::GameCommands
 {
@@ -77,7 +86,7 @@ namespace OpenLoco::GameCommands
         for (auto& offset : buildingFootprint)
         {
             const auto tilePos = World::toTileSpace(World::Pos2(args.pos) + offset.pos);
-            if (!World::validCoords(tilePos))
+            if (!World::TileManager::validCoords(tilePos))
             {
                 return kFailure;
             }

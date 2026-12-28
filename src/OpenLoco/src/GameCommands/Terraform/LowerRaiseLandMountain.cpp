@@ -4,11 +4,18 @@
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Terraform/LowerLand.h"
 #include "GameCommands/Terraform/RaiseLand.h"
+#include "Map/MapSelection.h"
 #include "Map/SurfaceData.h"
 #include "Map/SurfaceElement.h"
+#include "Map/TileClearance.h"
 #include "Map/TileManager.h"
+#include "OpenLoco/Audio/AudioChannel.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
 #include "Scenario/ScenarioOptions.h"
 #include "Types.hpp"
+#include <algorithm>
+#include <cstdint>
 
 using namespace OpenLoco::World;
 
@@ -21,7 +28,7 @@ namespace OpenLoco::GameCommands
 
     static void adjustSurfaceSlope(Pos2 pos, int8_t targetBaseZ, uint8_t targetCorner, uint8_t referenceCornerFlag, World::TileClearance::RemovedBuildings& removedBuildings)
     {
-        if (!validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             return;
         }
@@ -244,7 +251,7 @@ namespace OpenLoco::GameCommands
             Audio::playSound(Audio::SoundId::construct, Audio::ChannelId::effects, World::Pos3(args.centre.x, args.centre.y, height));
         }
 
-        if (!validCoords(args.pointA) || !validCoords(args.pointB))
+        if (!World::TileManager::validCoords(args.pointA) || !World::TileManager::validCoords(args.pointB))
         {
             return kFailure;
         }

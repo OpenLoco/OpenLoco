@@ -2,17 +2,23 @@
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Terraform/CreateWall.h"
 #include "GameCommands/Terraform/RemoveWall.h"
+#include "Graphics/Colour.h"
 #include "Map/IndustryElement.h"
+#include "Map/Tile.h"
 #include "Map/TileManager.h"
 #include "Map/WallElement.h"
 #include "Map/WaveManager.h"
 #include "Objects/IndustryObject.h"
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/World.hpp"
 #include "Scenario/Scenario.h"
 #include "ViewportManager.h"
 #include "World/IndustryManager.h"
 #include "World/TownManager.h"
+#include "ZoomLevel.hpp"
+#include <algorithm>
+#include <cstdint>
 
 namespace OpenLoco::World
 {
@@ -159,7 +165,7 @@ namespace OpenLoco::World
                     continue;
                 }
                 const auto nextLoc = loc + kRotationOffset[i];
-                if (!validCoords(nextLoc))
+                if (!World::TileManager::validCoords(nextLoc))
                 {
                     continue;
                 }
@@ -189,7 +195,7 @@ namespace OpenLoco::World
             else
             {
                 const auto nextLoc = loc + kRotationOffset[i];
-                if (!validCoords(nextLoc))
+                if (!World::TileManager::validCoords(nextLoc))
                 {
                     continue;
                 }

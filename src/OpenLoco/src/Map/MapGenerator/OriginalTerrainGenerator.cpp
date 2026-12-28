@@ -1,10 +1,19 @@
 #include "Map/MapGenerator/OriginalTerrainGenerator.h"
 #include "GameState.h"
 #include "Graphics/Gfx.h"
+#include "Map/MapGenerator/HeightMap.h"
 #include "Map/MapGenerator/MapGenerator.h"
+#include "Map/TileManager.h"
 #include "Objects/HillShapesObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
 #include "Scenario/ScenarioOptions.h"
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <utility>
 
 namespace OpenLoco::World::MapGenerator
 {
@@ -184,7 +193,7 @@ namespace OpenLoco::World::MapGenerator
                 src++;
             }
 
-            src += kMapPitch;
+            src += TileManager::getMapPitch();
         }
     }
 

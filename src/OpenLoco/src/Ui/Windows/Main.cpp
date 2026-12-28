@@ -1,11 +1,19 @@
 #include "Config.h"
+#include "Entities/Entity.h"
 #include "Entities/EntityManager.h"
-#include "Graphics/Gfx.h"
-#include "Map/Tile.h"
+#include "Map/TileManager.h"
+#include "OpenLoco/Engine/World.hpp"
+#include "Types.hpp"
+#include "Ui.h"
 #include "Ui/Widget.h"
 #include "Ui/Widgets/ViewportWidget.h"
+#include "Ui/Window.h"
 #include "Ui/WindowManager.h"
+#include "Ui/WindowType.h"
+#include "Viewport.hpp"
 #include "ViewportManager.h"
+#include "ZoomLevel.hpp"
+#include <cstdint>
 
 namespace OpenLoco::Ui::Windows::Main
 {
@@ -50,7 +58,7 @@ namespace OpenLoco::Ui::Windows::Main
             { 0, 0 },
             { window->width, window->height },
             ZoomLevel::full,
-            { (World::kMapRows * World::kTileSize) / 2 - 1, (World::kMapRows * World::kTileSize) / 2 - 1, 480 });
+            { (World::TileManager::getMapRows() * World::kTileSize) / 2 - 1, (World::TileManager::getMapRows() * World::kTileSize) / 2 - 1, 480 });
     }
 
     // 0x0043B2E4

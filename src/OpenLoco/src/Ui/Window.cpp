@@ -1,24 +1,37 @@
 #include "Ui/Window.h"
 #include "Config.h"
+#include "Entities/Entity.h"
 #include "Entities/EntityManager.h"
 #include "Graphics/Colour.h"
 #include "Graphics/DrawingContext.h"
+#include "Graphics/Gfx.h"
 #include "Input.h"
 #include "Localisation/FormatArguments.hpp"
-#include "Localisation/StringIds.h"
-#include "Logging.h"
 #include "Map/Tile.h"
 #include "Map/TileManager.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/Ui/Point.hpp"
+#include "OpenLoco/Engine/Ui/Rect.hpp"
+#include "OpenLoco/Engine/Ui/Size.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
+#include "Types.hpp"
 #include "Ui.h"
+#include "Ui/ScrollFlags.hpp"
 #include "Ui/ScrollView.h"
 #include "Ui/ToolManager.h"
 #include "Ui/ViewportInteraction.h"
 #include "Ui/Widget.h"
+#include "Ui/WindowManager.h"
+#include "Viewport.hpp"
 #include "ViewportManager.h"
-#include <OpenLoco/Core/Numerics.hpp>
-#include <OpenLoco/Engine/Ui/Rect.hpp>
+#include "ZoomLevel.hpp"
+#include <algorithm>
 #include <cassert>
 #include <cinttypes>
+#include <cstdint>
+#include <optional>
 
 using namespace OpenLoco;
 
@@ -101,7 +114,7 @@ namespace OpenLoco::Ui
         {
             viewport_pos vpos = vp->windowToViewport(mouse - w->position());
             World::Pos2 position = viewportCoordToMapCoord(vpos.x, vpos.y, z, WindowManager::getCurrentRotation());
-            if (World::validCoords(position))
+            if (World::TileManager::validCoords(position))
             {
                 return position;
             }
@@ -286,8 +299,9 @@ namespace OpenLoco::Ui
             }
             else
             {
-                int16_t midX = config->savedViewX + (viewport->viewWidth / 2);
-                int16_t midY = config->savedViewY + (viewport->viewHeight / 2);
+                // Note: these must be 32 bit, world coordinates can be far outside the 16 bit range on large maps
+                const int32_t midX = config->savedViewX + (viewport->viewWidth / 2);
+                const int32_t midY = config->savedViewY + (viewport->viewHeight / 2);
 
                 World::Pos2 mapCoord = viewportCoordToMapCoord(midX, midY, 128, viewport->getRotation());
                 viewportSetUndergroundFlag(false, viewport);
@@ -303,14 +317,18 @@ namespace OpenLoco::Ui
                     mapCoord.y = -256;
                     atMapEdge = true;
                 }
-                if (mapCoord.x > 0x30FE)
+
+                const auto xBounds = static_cast<coord_t>(World::TileManager::getMapWidth());
+                if (mapCoord.x > xBounds)
                 {
-                    mapCoord.x = 0x30FE;
+                    mapCoord.x = xBounds;
                     atMapEdge = true;
                 }
-                if (mapCoord.y > 0x30FE)
+
+                const auto yBounds = static_cast<coord_t>(World::TileManager::getMapHeight());
+                if (mapCoord.y > yBounds)
                 {
-                    mapCoord.y = 0x30FE;
+                    mapCoord.y = yBounds;
                     atMapEdge = true;
                 }
 

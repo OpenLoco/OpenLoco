@@ -3,10 +3,12 @@
 #include <OpenLoco/Core/BitSet.hpp>
 #include <OpenLoco/Core/EnumFlags.hpp>
 #include <OpenLoco/Core/Prng.h>
-#include <OpenLoco/Engine/Limits.h>
-#include <OpenLoco/Map/Tile.h>
+#include <OpenLoco/Engine/Types.hpp>
+#include <OpenLoco/Engine/World.hpp>
 #include <OpenLoco/Map/TileLoop.hpp>
+#include <OpenLoco/S5/Limits.h>
 #include <OpenLoco/Types.hpp>
+#include <cstdint>
 #include <limits>
 #include <span>
 
@@ -52,7 +54,7 @@ namespace OpenLoco
         int16_t numIdleFarmTiles;                                // 0xDD
         uint8_t productionRate;                                  // 0xDF fraction of dailyTargetProduction out of 256
         CompanyId owner;                                         // 0xE0
-        BitSet<Limits::kMaxStations> stationsInRange;            // 0xE1 each bit represents one station
+        BitSet<S5::Limits::kMaxStations> stationsInRange;        // 0xE1 each bit represents one station
         StationId producedCargoStatsStation[2][4];               // 0x161
         uint8_t producedCargoStatsRating[2][4];                  // 0x171
         uint16_t dailyProductionTarget[2];                       // 0x179

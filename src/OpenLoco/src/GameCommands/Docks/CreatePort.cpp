@@ -1,24 +1,37 @@
 #include "GameCommands/Docks/CreatePort.h"
+#include "Economy/Currency.h"
 #include "Economy/Economy.h"
 #include "Economy/Expenditures.h"
+#include "GameCommands/GameCommands.h"
 #include "Localisation/StringIds.h"
 #include "Map/AnimationManager.h"
-#include "Map/BuildingElement.h"
 #include "Map/IndustryElement.h"
+#include "Map/QuarterTile.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
 #include "Map/TileClearance.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
-#include "Map/TreeElement.h"
 #include "Objects/DockObject.h"
 #include "Objects/IndustryObject.h"
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Engine/World.hpp"
 #include "Scenario/ScenarioOptions.h"
-#include "ViewportManager.h"
+#include "Types.hpp"
+#include "World/Company.h"
 #include "World/CompanyManager.h"
 #include "World/Industry.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <iterator>
+#include <utility>
 
 namespace OpenLoco::GameCommands
 {
@@ -148,7 +161,7 @@ namespace OpenLoco::GameCommands
         for (auto& offset : kPortBorderOffsets)
         {
             const auto testPos = pos + World::toWorldSpace(offset);
-            if (!World::validCoords(testPos))
+            if (!World::TileManager::validCoords(testPos))
             {
                 continue;
             }
@@ -181,7 +194,7 @@ namespace OpenLoco::GameCommands
     {
         // 0x00112C80B
         bool isWaterIndustryPort = false;
-        if (World::validCoords(args.pos))
+        if (World::TileManager::validCoords(args.pos))
         {
             auto* elSurface = World::TileManager::get(args.pos).surface();
             if (elSurface->water())
@@ -213,7 +226,7 @@ namespace OpenLoco::GameCommands
         for (auto& offset : buildingFootprint)
         {
             const auto tilePos = World::toTileSpace(World::Pos2(args.pos) + offset.pos);
-            if (!World::validCoords(tilePos))
+            if (!World::TileManager::validCoords(tilePos))
             {
                 setErrorText(StringIds::off_edge_of_map);
                 return kFailure;
@@ -385,7 +398,7 @@ namespace OpenLoco::GameCommands
 
     static bool tileHasWater(World::Pos2 pos)
     {
-        if (!World::validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             return false;
         }

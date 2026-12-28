@@ -1,27 +1,38 @@
 #include "GameCommands/Track/CreateTrack.h"
 #include "Audio/Audio.h"
+#include "Economy/Currency.h"
 #include "Economy/Economy.h"
+#include "Economy/Expenditures.h"
+#include "GameCommands/GameCommands.h"
 #include "GameState.h"
 #include "Localisation/FormatArguments.hpp"
 #include "Localisation/StringIds.h"
-#include "Map/BuildingElement.h"
 #include "Map/RoadElement.h"
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
 #include "Map/TileClearance.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
 #include "Map/TileManager.h"
 #include "Map/Track/TrackData.h"
+#include "Map/Track/TrackEnum.h"
 #include "Map/TrackElement.h"
-#include "Map/TreeElement.h"
 #include "Objects/BridgeObject.h"
 #include "Objects/LevelCrossingObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/RoadObject.h"
 #include "Objects/TrackExtraObject.h"
 #include "Objects/TrackObject.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
+#include "Types.hpp"
+#include "World/Company.h"
 #include "World/CompanyManager.h"
-#include "World/StationManager.h"
-#include <OpenLoco/Core/Numerics.hpp>
+#include "World/Station.h"
+#include <algorithm>
+#include <cstdint>
 
 namespace OpenLoco::GameCommands
 {
@@ -411,7 +422,7 @@ namespace OpenLoco::GameCommands
             returnState.flags_1136073 = returnState.flags_1136073 & ~(1U << 1);
 
             // Why aren't we just failing invalid???
-            if (World::validCoords(trackLoc))
+            if (World::TileManager::validCoords(trackLoc))
             {
                 const auto tile = World::TileManager::get(trackLoc);
                 auto* elSurface = tile.surface();

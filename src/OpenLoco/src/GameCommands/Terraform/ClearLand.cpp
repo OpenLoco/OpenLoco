@@ -3,18 +3,15 @@
 #include "Economy/Expenditures.h"
 #include "GameCommands/GameCommands.h"
 #include "Localisation/StringIds.h"
-#include "Map/BuildingElement.h"
 #include "Map/QuarterTile.h"
-#include "Map/SurfaceElement.h"
 #include "Map/TileClearance.h"
 #include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
-#include "Map/TreeElement.h"
-#include "Objects/BuildingObject.h"
-#include "Objects/ObjectManager.h"
-#include "Objects/TreeObject.h"
 #include "SceneManager.h"
-#include "ViewportManager.h"
+#include <Economy/Currency.h>
+#include <Map/TileElementEntry.h>
+#include <OpenLoco/Engine/World.hpp>
+#include <cstdint>
 
 using namespace OpenLoco::World;
 
@@ -24,7 +21,7 @@ namespace OpenLoco::GameCommands
     static uint32_t clearTile(World::Pos2 pos, World::TileClearance::RemovedBuildings& removedBuildings, const Flags flags)
     {
         // This shouldn't happen due to using TilePosRangeView
-        if (!World::validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             GameCommands::setErrorText(StringIds::off_edge_of_map);
             return GameCommands::kFailure;

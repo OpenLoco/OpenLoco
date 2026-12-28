@@ -3,25 +3,42 @@
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Industries/RemoveIndustry.h"
 #include "GameCommands/Terraform/CreateWall.h"
+#include "Graphics/Colour.h"
 #include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
+#include "Location.hpp"
 #include "Map/AnimationManager.h"
 #include "Map/IndustryElement.h"
 #include "Map/SurfaceElement.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Map/TreeElement.h"
 #include "Map/WallElement.h"
+#include "Message.h"
 #include "MessageManager.h"
-#include "Objects/CargoObject.h"
 #include "Objects/IndustryObject.h"
 #include "Objects/ObjectManager.h"
+#include "OpenLoco/Core/Prng.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Bound.hpp"
 #include "Random.h"
+#include "Types.hpp"
 #include "ViewportManager.h"
 #include "World/IndustryManager.h"
+#include "World/Station.h"
 #include "World/StationManager.h"
-#include <OpenLoco/Core/Numerics.hpp>
-#include <OpenLoco/Math/Bound.hpp>
 #include <algorithm>
+#include <array>
+#include <cstdint>
+#include <iterator>
+#include <limits>
+#include <optional>
+#include <span>
+#include <vector>
 
 using namespace OpenLoco::World;
 
@@ -480,7 +497,7 @@ namespace OpenLoco
     // 0x0045510C bl == 0
     static bool isSurfaceClaimed(const World::TilePos2& pos)
     {
-        if (!World::validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             return false;
         }

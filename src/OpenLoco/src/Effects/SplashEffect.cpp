@@ -1,5 +1,9 @@
 #include "Effects/SplashEffect.h"
 #include "Entities/EntityManager.h"
+#include "Map/TileManager.h"
+#include <Effects/Effect.h>
+#include <Entities/Entity.h>
+#include <OpenLoco/Engine/World.hpp>
 
 namespace OpenLoco
 {
@@ -17,7 +21,7 @@ namespace OpenLoco
     // 0x00440C6B
     Splash* Splash::create(const World::Pos3& pos)
     {
-        if (!World::validCoords(pos))
+        if (!World::TileManager::validCoords(pos))
         {
             return nullptr;
         }

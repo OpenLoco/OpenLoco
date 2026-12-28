@@ -1,11 +1,12 @@
 #include "GameCommands/Industries/CreateIndustry.h"
-#include "Date.h"
+#include "Economy/Currency.h"
 #include "Economy/Economy.h"
+#include "Economy/Expenditures.h"
 #include "GameCommands/GameCommands.h"
 #include "GameCommands/Terraform/CreateWall.h"
 #include "Graphics/Colour.h"
-#include "Localisation/Formatting.h"
 #include "Localisation/StringIds.h"
+#include "Localisation/StringManager.h"
 #include "Map/AnimationManager.h"
 #include "Map/BuildingElement.h"
 #include "Map/IndustryElement.h"
@@ -13,21 +14,34 @@
 #include "Map/StationElement.h"
 #include "Map/SurfaceElement.h"
 #include "Map/TileClearance.h"
+#include "Map/TileElement.h"
+#include "Map/TileElementEntry.h"
+#include "Map/TileLoop.hpp"
 #include "Map/TileManager.h"
 #include "Map/TrackElement.h"
 #include "Map/TreeElement.h"
+#include "Message.h"
 #include "MessageManager.h"
 #include "Objects/IndustryObject.h"
 #include "Objects/LandObject.h"
 #include "Objects/ObjectManager.h"
 #include "Objects/ScaffoldingObject.h"
-#include "Objects/TreeObject.h"
+#include "OpenLoco/Core/Numerics.hpp"
+#include "OpenLoco/Core/Prng.h"
+#include "OpenLoco/Engine/Types.hpp"
+#include "OpenLoco/Engine/World.hpp"
+#include "OpenLoco/Math/Vector.hpp"
 #include "Scenario/ScenarioOptions.h"
 #include "SceneManager.h"
+#include "Types.hpp"
 #include "ViewportManager.h"
+#include "World/Industry.h"
 #include "World/IndustryManager.h"
 #include "World/TownManager.h"
-#include <OpenLoco/Core/Numerics.hpp>
+#include <array>
+#include <bit>
+#include <cstdint>
+#include <vector>
 
 namespace OpenLoco::GameCommands
 {
@@ -145,7 +159,7 @@ namespace OpenLoco::GameCommands
         for (const auto& offset : buildingFootprint)
         {
             const auto tilePos = World::toTileSpace(pos + offset.pos);
-            if (!World::validCoords(tilePos))
+            if (!World::TileManager::validCoords(tilePos))
             {
                 continue;
             }
@@ -189,7 +203,7 @@ namespace OpenLoco::GameCommands
         for (const auto& offset : buildingFootprint)
         {
             const auto tilePos = World::toTileSpace(pos + offset.pos);
-            if (!World::validCoords(tilePos))
+            if (!World::TileManager::validCoords(tilePos))
             {
                 return kFailure;
             }
