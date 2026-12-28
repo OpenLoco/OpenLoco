@@ -335,7 +335,7 @@ namespace OpenLoco::World::TileClearance
     {
         if (flags == BuildingCollisionType::anyHeight)
         {
-            if (el.type() == ElementType::tree || el.type() == ElementType::building || el.type() == ElementType::industry)
+            if (el.type() == ElementType::tree || el.type() == ElementType::building || el.type() == ElementType::industry || el.type() == ElementType::track || el.type() == ElementType::road)
             {
                 return callClearFunction(el, clearFunc);
             }
@@ -442,33 +442,38 @@ namespace OpenLoco::World::TileClearance
     }
 
     // 0x00469E07, 0x00468949, 0x004C4DAD, 0x0042D5E5, 0x0049434F
-    static ClearFuncResult tileClearFunction(World::TileElementEntry& entry, const World::Pos2 pos, RemovedBuildings& removedBuildings, const GameCommands::Flags flags, currency32_t& cost, bool defaultCollision)
+    static ClearFuncResult tileClearFunction(World::TileElementEntry& entry, const World::Pos2 pos, RemovedBuildings& removedBuildings, const GameCommands::Flags flags, currency32_t& cost, bool defaultCollision, ClearFilters filters)
     {
         switch (entry.type())
         {
             case ElementType::surface:
                 return ClearFuncResult::noCollision;
             case ElementType::tree:
-            {
-                return clearTreeCollision(entry, pos, flags, cost);
-            }
+                if ((filters & ClearFilters::scenery) != ClearFilters::none)
+                {
+                    return clearTreeCollision(entry, pos, flags, cost);
+                }
+                break;
             case ElementType::building:
-            {
-                return clearBuildingCollision(entry, pos, removedBuildings, flags, cost);
-            }
+                if ((filters & ClearFilters::buildings) != ClearFilters::none)
+                {
+                    return clearBuildingCollision(entry, pos, removedBuildings, flags, cost);
+                }
+                break;
             default:
-                return defaultCollision ? ClearFuncResult::collision : ClearFuncResult::noCollision;
+                break;
         }
+        return defaultCollision ? ClearFuncResult::collision : ClearFuncResult::noCollision;
     };
 
-    ClearFuncResult clearWithDefaultCollision(World::TileElementEntry& entry, const World::Pos2 pos, RemovedBuildings& removedBuildings, const GameCommands::Flags flags, currency32_t& cost)
+    ClearFuncResult clearWithDefaultCollision(World::TileElementEntry& entry, const World::Pos2 pos, RemovedBuildings& removedBuildings, const GameCommands::Flags flags, currency32_t& cost, ClearFilters filters)
     {
-        return tileClearFunction(entry, pos, removedBuildings, flags, cost, true);
+        return tileClearFunction(entry, pos, removedBuildings, flags, cost, true, filters);
     }
 
-    ClearFuncResult clearWithoutDefaultCollision(World::TileElementEntry& entry, const World::Pos2 pos, RemovedBuildings& removedBuildings, const GameCommands::Flags flags, currency32_t& cost)
+    ClearFuncResult clearWithoutDefaultCollision(World::TileElementEntry& entry, const World::Pos2 pos, RemovedBuildings& removedBuildings, const GameCommands::Flags flags, currency32_t& cost, ClearFilters filters)
     {
-        return tileClearFunction(entry, pos, removedBuildings, flags, cost, false);
+        return tileClearFunction(entry, pos, removedBuildings, flags, cost, false, filters);
     }
 
     ClearFuncResult clearBuildingCollision(World::TileElementEntry& entry, const World::Pos2 pos, RemovedBuildings& removedBuildings, const GameCommands::Flags flags, currency32_t& cost)
