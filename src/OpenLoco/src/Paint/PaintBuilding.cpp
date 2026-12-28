@@ -68,6 +68,7 @@ namespace OpenLoco::Paint
             {
                 baseScaffImage = Gfx::applyGhostToImage(baseScaffImageIdx);
                 // TODO: apply company colour if playerCompanyID != elTrack.owner()?
+                // Problem: building elements don't know what company owns or placed them!
             }
             else
             {

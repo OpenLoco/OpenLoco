@@ -298,10 +298,18 @@ namespace OpenLoco::Paint
         if (elStation.isGhost() || elStation.isAiAllocated())
         {
             session.setItemType(Ui::ViewportInteraction::InteractionItem::noInteraction);
-            imageIdbase = Gfx::applyGhostToImage(stationObj->imageOffsets[elStation.sequenceIndex()]);
-            imageIdTranslucentBase = ImageId{ stationObj->imageOffsets[elStation.sequenceIndex()] }.withTranslucency(ExtColour::unk2F);
 
-            // TODO: apply company colour if playerCompanyID != elTrack.owner()?
+            const auto playerCompanyId = CompanyManager::getControllingId();
+            if (playerCompanyId != elStation.owner())
+            {
+                imageIdbase = Gfx::applyColouredGhostToImage(stationObj->imageOffsets[elStation.sequenceIndex()], companyColour);
+            }
+            else
+            {
+                imageIdbase = Gfx::applyGhostToImage(stationObj->imageOffsets[elStation.sequenceIndex()]);
+            }
+
+            imageIdTranslucentBase = ImageId{ stationObj->imageOffsets[elStation.sequenceIndex()] }.withTranslucency(ExtColour::unk2F);
         }
         else
         {

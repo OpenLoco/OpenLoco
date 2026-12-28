@@ -76,7 +76,8 @@ namespace OpenLoco::Paint
             if (elIndustry.isGhost())
             {
                 baseScaffImage = Gfx::applyGhostToImage(baseScaffImageIdx);
-                // TODO: apply company colour if playerCompanyID != elTrack.owner()?
+                // TODO: apply company colour if not playerCompanyID != elTrack.owner()?
+                // Problem: industry elements don't know what company owns or placed them!
             }
             else
             {

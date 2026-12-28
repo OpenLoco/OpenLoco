@@ -59,6 +59,12 @@ namespace OpenLoco::Gfx
         }
     }
 
+    ImageId applyColouredGhostToImage(uint32_t imageIndex, Colour companyColour)
+    {
+        // Transluenct only -- the solid style of ghost does not look good in some colours!
+        return ImageId(imageIndex).withTranslucency(Colours::getTranslucent(companyColour));
+    }
+
     static std::vector<G1Element> convertElements(const std::vector<G1Element32>& elements32)
     {
         auto elements = std::vector<G1Element>();
