@@ -213,6 +213,9 @@ function(_loco_add_headers_check TARGET)
         
         add_library(${TARGET}-public-headers-check OBJECT ${WRAPPER_FILES})
         set_target_properties(${TARGET}-public-headers-check PROPERTIES LINKER_LANGUAGE CXX)
+        target_compile_definitions(${TARGET}-public-headers-check PUBLIC
+            $<TARGET_PROPERTY:${TARGET},COMPILE_DEFINITIONS>
+            $<TARGET_PROPERTY:${TARGET},INTERFACE_COMPILE_DEFINITIONS>)
         target_include_directories(${TARGET}-public-headers-check PUBLIC
             $<TARGET_PROPERTY:${TARGET},INCLUDE_DIRECTORIES>
             $<TARGET_PROPERTY:${TARGET},INTERFACE_INCLUDE_DIRECTORIES>)
@@ -249,6 +252,9 @@ function(_loco_add_headers_check TARGET)
         
         add_library(${TARGET}-private-headers-check OBJECT ${WRAPPER_FILES})
         set_target_properties(${TARGET}-private-headers-check PROPERTIES LINKER_LANGUAGE CXX)
+        target_compile_definitions(${TARGET}-private-headers-check PUBLIC
+            $<TARGET_PROPERTY:${TARGET},COMPILE_DEFINITIONS>
+            $<TARGET_PROPERTY:${TARGET},INTERFACE_COMPILE_DEFINITIONS>)
         target_include_directories(${TARGET}-private-headers-check PUBLIC
             $<TARGET_PROPERTY:${TARGET},INCLUDE_DIRECTORIES>
             $<TARGET_PROPERTY:${TARGET},INTERFACE_INCLUDE_DIRECTORIES>)
