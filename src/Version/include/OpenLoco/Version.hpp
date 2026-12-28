@@ -63,7 +63,7 @@ namespace OpenLoco::Version
         #elif defined(OPENLOCO_BRANCH)
             OPENLOCO_BRANCH
         #else
-            "Unknown Git commit"
+            "unknown git commit"
         #endif
 
         #ifndef NDEBUG
