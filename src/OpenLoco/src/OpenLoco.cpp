@@ -27,6 +27,7 @@
 #include "Environment.h"
 #include "GameCommands/GameCommands.h"
 #include "Graphics/Colour.h"
+#include "Graphics/FontManager.h"
 #include "Graphics/Gfx.h"
 #include "Gui.h"
 #include "Input.h"
@@ -104,6 +105,7 @@ namespace OpenLoco
         Ui::disposeCursors();
         Localisation::unloadLanguageFile();
 
+        OpenLoco::Gfx::FontManager::get().shutdown();
         OpenLoco::Gfx::disposeDrawingEngine();
 
         auto tempFilePath = Environment::getPathNoWarning(Environment::PathId::_1tmp);
@@ -178,6 +180,7 @@ namespace OpenLoco
 
         Gfx::loadG1();
         Gfx::initialise();
+        Gfx::FontManager::get().initialize();
 
         Ui::initialise();
         resetSubsystems();

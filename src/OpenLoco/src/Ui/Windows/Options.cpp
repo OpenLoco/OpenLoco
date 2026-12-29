@@ -3,6 +3,7 @@
 #include "Date.h"
 #include "Environment.h"
 #include "Graphics/Colour.h"
+#include "Graphics/FontManager.h"
 #include "Graphics/Gfx.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/SoftwareDrawingEngine.h"
@@ -56,6 +57,7 @@ namespace OpenLoco::Ui::Windows::Options
     // into a draw function. Rework when custom formatter can store full
     // strings or widgets can store dynamically allocated strings.
     static std::string _chosenLanguage;
+    static std::string _chosenFont;
 
     struct AvailableCurrency
     {
@@ -642,7 +644,7 @@ namespace OpenLoco::Ui::Windows::Options
 
     namespace Rendering
     {
-        static constexpr Ui::Size kWindowSize = { 400, 233 };
+        static constexpr Ui::Size kWindowSize = { 400, 315 };
 
         enum widx
         {
@@ -660,6 +662,22 @@ namespace OpenLoco::Ui::Windows::Options
             gridlines_on_landscape,
             cash_popup_rendering,
             show_company_ai_planning,
+
+            frame_font,
+            font_label,
+            font,
+            font_btn,
+            font_size_label,
+            font_size,
+            font_size_value,
+            font_offset_x_label,
+            font_offset_x,
+            font_offset_x_down_btn,
+            font_offset_x_up_btn,
+            font_offset_y_label,
+            font_offset_y,
+            font_offset_y_down_btn,
+            font_offset_y_up_btn,
 
             frame_user_interface,
             toolbar_layout_label,
@@ -682,11 +700,22 @@ namespace OpenLoco::Ui::Windows::Options
             constexpr WidgetId kGridlinesOnLandscape{ "gridlines_on_landscape" };
             constexpr WidgetId kCashPopupRendering{ "cash_popup_rendering" };
             constexpr WidgetId kShowCompanyAiPlanning{ "show_company_ai_planning" };
+            constexpr WidgetId kFont{ "font" };
+            constexpr WidgetId kFontBtn{ "font_btn" };
+            constexpr WidgetId kFontSize{ "font_size" };
+            constexpr WidgetId kFontOffsetX{ "font_offset_x" };
+            constexpr WidgetId kFontOffsetXDownBtn{ "font_offset_x_down_btn" };
+            constexpr WidgetId kFontOffsetXUpBtn{ "font_offset_x_up_btn" };
+            constexpr WidgetId kFontOffsetY{ "font_offset_y" };
+            constexpr WidgetId kFontOffsetYDownBtn{ "font_offset_y_down_btn" };
+            constexpr WidgetId kFontOffsetYUpBtn{ "font_offset_y_up_btn" };
             constexpr WidgetId kToolbarLayout{ "toolbar_layout" };
             constexpr WidgetId kToolbarLayoutBtn{ "toolbar_layout_btn" };
             constexpr WidgetId kWindowFrameStyle{ "window_frame_style" };
             constexpr WidgetId kWindowFrameStyleBtn{ "window_frame_style_btn" };
         }
+
+        static constexpr int32_t kFontSizeSliderWidth = 100;
 
         static constexpr auto _widgets = makeWidgets(
             Common::makeCommonWidgets(kWindowSize, StringIds::title_options_rendering),
@@ -706,13 +735,24 @@ namespace OpenLoco::Ui::Windows::Options
             Widgets::Checkbox(Widx::kCashPopupRendering, { 10, 142 }, { 346, 12 }, WindowColour::secondary, StringIds::cash_popup_rendering, StringIds::tooltip_cash_popup_rendering),
             Widgets::Checkbox(Widx::kShowCompanyAiPlanning, { 10, 158 }, { 346, 12 }, WindowColour::secondary, StringIds::show_company_ai_planning, StringIds::show_company_ai_planning_tip),
 
-            Widgets::GroupBox({ 4, 180 }, { 392, 47 }, WindowColour::secondary, StringIds::userInterfaceGroup),
+            Widgets::GroupBox({ 4, 180 }, { 392, 78 }, WindowColour::secondary, StringIds::frame_font),
+            Widgets::Label({ 10, 195 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font),
+            Widgets::dropdownWidgets(Widx::kFont, Widx::kFontBtn, { 235, 194 }, { 154, 12 }, WindowColour::secondary, StringIds::stringptr, StringIds::options_font_tip),
+            Widgets::Label({ 10, 211 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_size),
+            Widgets::Slider(Widx::kFontSize, { 235, 208 }, { kFontSizeSliderWidth, 24 }, WindowColour::secondary, Widget::kContentNull, StringIds::options_font_size_tip),
+            Widgets::Label({ 340, 211 }, { 49, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_size_value),
+            Widgets::Label({ 10, 227 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_offset_x),
+            Widgets::stepperWidgets(Widx::kFontOffsetX, Widx::kFontOffsetXDownBtn, Widx::kFontOffsetXUpBtn, { 235, 226 }, { 154, 12 }, WindowColour::secondary, StringIds::int_32, StringIds::options_font_offset_tip),
+            Widgets::Label({ 10, 243 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::options_font_offset_y),
+            Widgets::stepperWidgets(Widx::kFontOffsetY, Widx::kFontOffsetYDownBtn, Widx::kFontOffsetYUpBtn, { 235, 242 }, { 154, 12 }, WindowColour::secondary, StringIds::int_32, StringIds::options_font_offset_tip),
 
-            Widgets::Label({ 10, 195 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::preferred_toolbar_layout),
-            Widgets::dropdownWidgets(Widx::kToolbarLayout, Widx::kToolbarLayoutBtn, { 235, 194 }, { 154, 12 }, WindowColour::secondary, StringIds::empty),
+            Widgets::GroupBox({ 4, 262 }, { 392, 47 }, WindowColour::secondary, StringIds::userInterfaceGroup),
 
-            Widgets::Label({ 10, 210 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
-            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 209 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
+            Widgets::Label({ 10, 277 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::preferred_toolbar_layout),
+            Widgets::dropdownWidgets(Widx::kToolbarLayout, Widx::kToolbarLayoutBtn, { 235, 276 }, { 154, 12 }, WindowColour::secondary, StringIds::empty),
+
+            Widgets::Label({ 10, 292 }, { 215, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::windowFrameStyle),
+            Widgets::dropdownWidgets(Widx::kWindowFrameStyle, Widx::kWindowFrameStyleBtn, { 235, 291 }, { 154, 12 }, WindowColour::secondary, StringIds::empty, StringIds::windowFrameStyleTip)
 
         );
 
@@ -875,6 +915,97 @@ namespace OpenLoco::Ui::Windows::Options
             Gfx::invalidateScreen();
         }
 
+        static void fontMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
+        {
+            auto& fontManager = Gfx::FontManager::get();
+            fontManager.refreshAvailableFonts();
+            const auto fonts = fontManager.getAvailableFonts();
+            if (fonts.empty())
+            {
+                return;
+            }
+
+            const auto count = std::min<size_t>(fonts.size(), 40);
+            auto& dropdown = self.widgets[widx::font];
+            Dropdown::show(self.x + dropdown.left, self.y + dropdown.top, dropdown.width() - 4, dropdown.height(), self.getColour(WindowColour::secondary), count, 0x80);
+
+            const auto activeFont = fontManager.getActiveFontFileName();
+            for (size_t i = 0; i < count; ++i)
+            {
+                Dropdown::add(i, StringIds::dropdown_stringptr, const_cast<char*>(fonts[i].displayName.c_str()));
+                if (fonts[i].fileName == activeFont)
+                {
+                    Dropdown::setItemSelected(i);
+                }
+            }
+        }
+
+        static void fontDropdown(int16_t itemIndex)
+        {
+            if (itemIndex == -1)
+            {
+                return;
+            }
+
+            const auto fonts = Gfx::FontManager::get().getAvailableFonts();
+            if (itemIndex < 0 || static_cast<size_t>(itemIndex) >= fonts.size())
+            {
+                return;
+            }
+
+            auto& cfg = Config::get();
+            const auto& selected = fonts[itemIndex];
+            if (selected.fileName == cfg.font && selected.fileName == Gfx::FontManager::get().getActiveFontFileName())
+            {
+                return;
+            }
+
+            cfg.font = selected.fileName;
+            if (!Gfx::FontManager::get().setActiveFont(selected.fileName))
+            {
+                cfg.font = Gfx::FontManager::get().getActiveFontFileName();
+            }
+            Config::write();
+            Gfx::invalidateScreen();
+        }
+
+        static void fontSizeSliderMouseDown(Window& self, WidgetIndex_t wi)
+        {
+            Input::setClickRepeatTicks(31);
+
+            auto mousePos = Input::getScrollLastLocation();
+            int x = mousePos.x - self.x - self.widgets[wi].left - Widgets::kThumbHalfWidth;
+            auto percent = std::clamp(x * kFontSizeSliderWidth / Widgets::kSliderPixelRange, 0, 100);
+
+            const auto scale = Gfx::FontManager::kMinFontScale + (Gfx::FontManager::kMaxFontScale - Gfx::FontManager::kMinFontScale) * percent / 100.0f;
+            Gfx::FontManager::get().setFontScale(scale);
+            Config::get().fontScale = Gfx::FontManager::get().getFontScale();
+            Config::write();
+
+            self.invalidate();
+            Gfx::invalidateScreen();
+        }
+
+        static void changeFontOffset(Window& self, int32_t deltaX, int32_t deltaY)
+        {
+            auto& cfg = Config::get();
+            const auto offset = Gfx::FontManager::get().getFontOffset();
+            const auto newX = std::clamp(offset.x + deltaX, Gfx::FontManager::kMinFontOffset, Gfx::FontManager::kMaxFontOffset);
+            const auto newY = std::clamp(offset.y + deltaY, Gfx::FontManager::kMinFontOffset, Gfx::FontManager::kMaxFontOffset);
+            if (newX == offset.x && newY == offset.y)
+            {
+                return;
+            }
+
+            Gfx::FontManager::get().setFontOffset(newX, newY);
+            cfg.fontOffsetX = newX;
+            cfg.fontOffsetY = newY;
+            Config::write();
+
+            self.invalidate();
+            Gfx::invalidateScreen();
+        }
+
         static void toolbarLayoutMouseDown(const Window& self, [[maybe_unused]] WidgetIndex_t wi)
         {
             auto& dropdown = self.widgets[widx::toolbar_layout];
@@ -949,6 +1080,24 @@ namespace OpenLoco::Ui::Windows::Options
                 case Widx::kStationNamesMinScaleBtn:
                     stationNamesScaleMouseDown(self, wi);
                     break;
+                case Widx::kFontBtn:
+                    fontMouseDown(self, wi);
+                    break;
+                case Widx::kFontSize:
+                    fontSizeSliderMouseDown(self, wi);
+                    break;
+                case Widx::kFontOffsetXDownBtn:
+                    changeFontOffset(self, -1, 0);
+                    break;
+                case Widx::kFontOffsetXUpBtn:
+                    changeFontOffset(self, 1, 0);
+                    break;
+                case Widx::kFontOffsetYDownBtn:
+                    changeFontOffset(self, 0, -1);
+                    break;
+                case Widx::kFontOffsetYUpBtn:
+                    changeFontOffset(self, 0, 1);
+                    break;
                 case Widx::kToolbarLayoutBtn:
                     toolbarLayoutMouseDown(self, wi);
                     break;
@@ -971,6 +1120,9 @@ namespace OpenLoco::Ui::Windows::Options
                     break;
                 case Widx::kStationNamesMinScaleBtn:
                     stationNamesScaleDropdown(item_index);
+                    break;
+                case Widx::kFontBtn:
+                    fontDropdown(item_index);
                     break;
                 case Widx::kToolbarLayoutBtn:
                     toolbarLayoutDropdown(item_index);
@@ -1031,6 +1183,33 @@ namespace OpenLoco::Ui::Windows::Options
             };
 
             self.widgets[widx::window_frame_style].text = kWindowStyleStringIds[enumValue(Config::get().windowFrameStyle)];
+
+            {
+                auto args = FormatArguments(self.widgets[widx::font].textArgs);
+                _chosenFont = Gfx::FontManager::get().getActiveFontDisplayName();
+                if (_chosenFont.empty())
+                {
+                    _chosenFont = Config::get().font;
+                }
+                args.push(_chosenFont.c_str());
+            }
+
+            {
+                const auto scale = Gfx::FontManager::get().getFontScale();
+                const auto percent = (scale - Gfx::FontManager::kMinFontScale) / (Gfx::FontManager::kMaxFontScale - Gfx::FontManager::kMinFontScale);
+                self.widgets[widx::font_size].content = Widgets::kThumbHalfWidth + static_cast<int32_t>(percent * Widgets::kSliderPixelRange);
+
+                auto args = FormatArguments(self.widgets[widx::font_size_value].textArgs);
+                args.push<int32_t>(static_cast<int32_t>(scale * 100.0f));
+            }
+
+            {
+                const auto offset = Gfx::FontManager::get().getFontOffset();
+                auto argsX = FormatArguments(self.widgets[widx::font_offset_x].textArgs);
+                argsX.push<int32_t>(offset.x);
+                auto argsY = FormatArguments(self.widgets[widx::font_offset_y].textArgs);
+                argsY.push<int32_t>(offset.y);
+            }
 
             if (Config::get().landscapeSmoothing)
             {
@@ -3002,6 +3181,10 @@ namespace OpenLoco::Ui::Windows::Options
         if ((Common::tab)self.currentTab == Common::tab::audio)
         {
             self.holdableWidgets = (1ULL << AudioTab::widx::volume_master) | (1ULL << AudioTab::widx::volume_music) | (1ULL << AudioTab::widx::volume_effects) | (1ULL << AudioTab::widx::volume_vehicles) | (1ULL << AudioTab::widx::volume_ui) | (1ULL << AudioTab::widx::volume_ambient);
+        }
+        else if ((Common::tab)self.currentTab == Common::tab::rendering)
+        {
+            self.holdableWidgets = (1ULL << Rendering::widx::font_size);
         }
 
         self.callOnResize();

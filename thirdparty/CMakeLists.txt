@@ -33,6 +33,43 @@ if (${OPENLOCO_BUILD_TESTS})
 endif()
 
 find_package(SDL3 REQUIRED CONFIG)
+find_package(SDL3_ttf CONFIG QUIET)
+if (NOT SDL3_ttf_FOUND)
+    # Some Linux distributions and cross-compilation containers do not ship
+    # SDL3_ttf yet. Build it from source with its vendored FreeType instead.
+    set(SDLTTF_SAMPLES OFF CACHE BOOL "" FORCE)
+    set(SDLTTF_INSTALL OFF CACHE BOOL "" FORCE)
+    set(SDLTTF_VENDORED ON CACHE BOOL "" FORCE)
+    set(SDLTTF_HARFBUZZ OFF CACHE BOOL "" FORCE)
+    set(SDLTTF_PLUTOSVG OFF CACHE BOOL "" FORCE)
+
+    # SDL_ttf uses BUILD_SHARED_LIBS to choose its target; force a static
+    # build so it links against the static SDL3 target we already found.
+    if (DEFINED BUILD_SHARED_LIBS)
+        set(OPENLOCO_SDLTTF_SAVED_BUILD_SHARED_LIBS "${BUILD_SHARED_LIBS}")
+        set(OPENLOCO_SDLTTF_HAD_BUILD_SHARED_LIBS TRUE)
+    else()
+        set(OPENLOCO_SDLTTF_HAD_BUILD_SHARED_LIBS FALSE)
+    endif()
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+
+    FetchContent_Declare(
+        SDL3_ttf
+        GIT_REPOSITORY https://github.com/libsdl-org/SDL_ttf.git
+        GIT_TAG        release-3.2.2
+        GIT_SUBMODULES "external/freetype"
+        GIT_SUBMODULES_RECURSE TRUE
+    )
+    FetchContent_MakeAvailable(SDL3_ttf)
+
+    if (OPENLOCO_SDLTTF_HAD_BUILD_SHARED_LIBS)
+        set(BUILD_SHARED_LIBS "${OPENLOCO_SDLTTF_SAVED_BUILD_SHARED_LIBS}" CACHE BOOL "" FORCE)
+    else()
+        unset(BUILD_SHARED_LIBS CACHE)
+    endif()
+    unset(OPENLOCO_SDLTTF_SAVED_BUILD_SHARED_LIBS)
+    unset(OPENLOCO_SDLTTF_HAD_BUILD_SHARED_LIBS)
+endif()
 
 find_package(PNG REQUIRED)
 find_package(ZLIB REQUIRED) # Dependency of PNG not really required but vcpkg not mapping static png dependencies
@@ -88,3 +125,5 @@ if (HAS_LIBSTDCPP)
         message(WARNING "TBB could not be found but using libstdc++ multithreding may be broken")
     endif()
 endif()
+
+

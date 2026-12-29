@@ -152,6 +152,10 @@ namespace OpenLoco::Config
         _config.scaleFactor = config["scale_factor"].as<float>(1.0f);
         _config.showFPS = config["showFPS"].as<bool>(false);
         _config.uncapFPS = config["uncapFPS"].as<bool>(false);
+        _config.font = config["font"].as<std::string>("Construction");
+        _config.fontScale = config["fontScale"].as<float>(1.0f);
+        _config.fontOffsetX = config["fontOffsetX"].as<int32_t>(0);
+        _config.fontOffsetY = config["fontOffsetY"].as<int32_t>(0);
 
         // Rendering
         _config.constructionMarker = config["constructionMarker"].as<int32_t>(0);
@@ -304,6 +308,10 @@ namespace OpenLoco::Config
         node["scale_factor"] = _config.scaleFactor;
         node["showFPS"] = _config.showFPS;
         node["uncapFPS"] = _config.uncapFPS;
+        node["font"] = _config.font;
+        node["fontScale"] = _config.fontScale;
+        node["fontOffsetX"] = _config.fontOffsetX;
+        node["fontOffsetY"] = _config.fontOffsetY;
 
         // Rendering
         node["constructionMarker"] = _config.constructionMarker;

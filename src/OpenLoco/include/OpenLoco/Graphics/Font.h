@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace OpenLoco::Gfx
@@ -15,4 +16,21 @@ namespace OpenLoco::Gfx
         large = 672,
     };
 
+    constexpr size_t getFontStyleIndex(Font font)
+    {
+        switch (font)
+        {
+            case Font::small:
+                return 0;
+            case Font::medium_normal:
+                return 1;
+            case Font::medium_bold:
+            case Font::m1:
+            case Font::m2:
+                return 2;
+            case Font::large:
+                return 3;
+        }
+        return 1;
+    }
 }

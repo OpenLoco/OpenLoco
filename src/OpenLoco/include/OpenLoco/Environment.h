@@ -66,6 +66,8 @@ namespace OpenLoco::Environment
         customObjects,
         objects,
         screenshots,
+        fonts,
+        userFonts,
     };
 
     void autoCreateDirectory(const fs::path& path);

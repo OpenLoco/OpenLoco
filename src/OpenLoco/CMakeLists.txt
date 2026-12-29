@@ -108,6 +108,7 @@ set(OLOCO_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/Colour.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/DrawSprite.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/FPSCounter.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/FontManager.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/Gfx.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/InvalidationGrid.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/PaletteMap.cpp"
@@ -115,6 +116,7 @@ set(OLOCO_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/SoftwareDrawingContext.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/SoftwareDrawingEngine.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/TextRenderer.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/TrueTypeFontFace.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Gui.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Input.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Input/Keyboard.cpp"
@@ -499,7 +501,10 @@ set(OLOCO_HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/DrawingContext.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/FPSCounter.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/Font.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/FontFace.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/FontManager.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/Gfx.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/Glyph.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/ImageId.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/ImageIds.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/OpenLoco/Graphics/InvalidationGrid.h"
@@ -747,6 +752,7 @@ set(public_link_libraries
     Engine
     Version
     SDL3::SDL3
+    SDL3_ttf::SDL3_ttf
     Threads::Threads
     yaml-cpp::yaml-cpp
     ZLIB::ZLIB # This shouldn't be required but vcpkg seems to not map the dependencies correctly for png static
@@ -773,6 +779,7 @@ set(private_compile_definitions
 
 set(test_files
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/TileManagerTests.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/FontTests.cpp"
 )
 
 loco_add_library(OpenLoco STATIC

@@ -445,6 +445,7 @@ jobs:
         run: |
           mkdir -p test-bin
           find build/linux-zig-static -type f -name '*Tests' -exec cp {} test-bin/ \;
+          cp -r data/fonts test-bin/fonts
           ls -la test-bin
       - name: Tar test binaries
         run: tar zcf OpenLoco-linux-x64-tests.tar.gz -C test-bin .
@@ -531,6 +532,8 @@ jobs:
             exit 1
           fi
       - name: Run Tests
+        env:
+          OPENLOCO_FONTS_DIR: test-bin/fonts
         run: |
           for t in test-bin/*Tests; do
             echo "::group::$(basename "$t")"

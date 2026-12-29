@@ -1,8 +1,10 @@
 #include "Graphics/TextRenderer.h"
 #include "Graphics/DrawingContext.h"
+#include "Graphics/FontManager.h"
 #include "Graphics/Gfx.h"
 #include "Graphics/ImageIds.h"
 #include "Graphics/RenderTarget.h"
+#include "Localisation/Conversion.h"
 #include "Localisation/Formatting.h"
 #include "Ui/WindowManager.h"
 
@@ -13,48 +15,117 @@ namespace OpenLoco::Gfx
         Font font;
         TextDrawFlags fontFlags;
         PaletteMap::Buffer<8> textColours{ 0 };
+        std::shared_ptr<const FontFace> fontFace;
+        FontOffset fontOffset;
     };
 
     namespace Impl
     {
 
-        static uint16_t getStringWidth(Font font, const char* str);
-        static std::pair<uint16_t, uint16_t> wrapString(Font font, char* buffer, uint16_t stringWidth);
-        static uint16_t wrapStringTicker(Font font, char* buffer, uint16_t stringWidth, uint16_t numCharacters);
-        static int16_t clipString(Font font, int16_t width, char* string);
+        static uint16_t getStringWidth(const FontFace& fontFace, Font font, const char* str);
+        static std::pair<uint16_t, uint16_t> wrapString(const FontFace& fontFace, Font font, char* buffer, uint16_t stringWidth);
+        static uint16_t wrapStringTicker(const FontFace& fontFace, Font font, char* buffer, uint16_t stringWidth, uint16_t numCharacters);
+        static int16_t clipString(const FontFace& fontFace, Font font, int16_t width, char* string);
 
-        static uint16_t getLineHeight(Font font)
+        static Font resolveFontStyle(Font font)
         {
-            if (font == Font::medium_normal || font == Font::medium_bold)
+            if (font == Font::m1 || font == Font::m2)
             {
-                return 10;
+                return Font::medium_bold;
             }
-            else if (font == Font::small)
-            {
-                return 6;
-            }
-            else if (font == Font::large)
-            {
-                return 18;
-            }
-            return 0;
+            return font;
         }
 
-        static uint16_t getSmallerLineHeight(Font font)
+        static bool isCurrencyCharacter(uint8_t chr)
         {
-            if (font == Font::medium_normal || font == Font::medium_bold)
+            return chr == 0xA3;
+        }
+
+        // The TTF font covers text, numbers and punctuation. Symbols that a
+        // normal font cannot represent (arrows, ticks, transport icons, etc.)
+        // fall back to the original sprite font in g1.dat.
+        static bool shouldUseSpriteFont(const FontFace& fontFace, Font style, uint8_t chr)
+        {
+            if (chr < 32)
             {
-                return 5;
+                return false;
             }
-            else if (font == Font::small)
+
+            if (isCurrencyCharacter(chr))
             {
-                return 3;
+                return true;
             }
-            else if (font == Font::large)
+
+            const auto codepoint = Localisation::convertLocoToUnicode(chr);
+            if (fontFace.hasGlyph(style, codepoint))
             {
-                return 9;
+                return false;
             }
-            return 0;
+
+            // Characters 123..150 are unused in the sprite font.
+            if (chr >= 123 && chr <= 150)
+            {
+                return false;
+            }
+
+            const auto imageId = getImageForCharacter(style, chr);
+            return getG1Element(imageId.getIndex()) != nullptr;
+        }
+
+        static int16_t getCharacterAdvance(const FontFace& fontFace, Font font, uint8_t chr)
+        {
+            const auto style = resolveFontStyle(font);
+            if (shouldUseSpriteFont(fontFace, style, chr))
+            {
+                return Gfx::getCharacterWidth(style, chr);
+            }
+            return fontFace.getAdvance(style, Localisation::convertLocoToUnicode(chr));
+        }
+
+        static void drawCharacter(DrawingContext& ctx, const TextDrawingState& drawState, Ui::Point pos, uint8_t chr)
+        {
+            const auto style = resolveFontStyle(drawState.font);
+            if (shouldUseSpriteFont(*drawState.fontFace, style, chr))
+            {
+                const auto chrImage = getImageForCharacter(style, chr);
+                // Use withPrimary to set imageId flag to use the correct palette code (Colour::black is not actually used)
+                ctx.drawImagePaletteSet(pos, chrImage.withPrimary(Colour::black), PaletteMap::View{ drawState.textColours }, {});
+                return;
+            }
+
+            const auto& glyph = drawState.fontFace->getGlyph(style, Localisation::convertLocoToUnicode(chr));
+            const auto mainColour = drawState.textColours[PaletteIndex::textRemap0];
+            const auto outlineColour = drawState.textColours[PaletteIndex::textRemap1];
+            const auto shadowColour = drawState.textColours[PaletteIndex::textRemap2];
+
+            const auto glyphPos = pos + Ui::Point{ drawState.fontOffset.x, drawState.fontOffset.y };
+
+            if ((drawState.fontFlags & TextDrawFlags::inset) != TextDrawFlags::none)
+            {
+                if (shadowColour != PaletteIndex::transparent)
+                {
+                    ctx.drawGlyph(glyphPos + Ui::Point{ 1, 1 }, glyph, shadowColour);
+                }
+                ctx.drawGlyph(glyphPos, glyph, mainColour);
+            }
+            else if ((drawState.fontFlags & TextDrawFlags::outline) != TextDrawFlags::none && outlineColour != PaletteIndex::transparent)
+            {
+                ctx.drawGlyphOutlined(glyphPos, glyph, mainColour, outlineColour);
+            }
+            else
+            {
+                ctx.drawGlyph(glyphPos, glyph, mainColour);
+            }
+        }
+
+        static uint16_t getLineHeight(const FontFace& fontFace, Font font)
+        {
+            return fontFace.getLineHeight(resolveFontStyle(font));
+        }
+
+        static uint16_t getSmallerLineHeight(const FontFace& fontFace, Font font)
+        {
+            return fontFace.getSmallerLineHeight(resolveFontStyle(font));
         }
 
         static void setTextColours(TextDrawingState& drawState, PaletteIndex_t pal1, PaletteIndex_t pal2, PaletteIndex_t pal3)
@@ -113,12 +184,12 @@ namespace OpenLoco::Gfx
 
                     case ControlCodes::newlineSmaller:
                         pos.x = origin.x;
-                        pos.y += getSmallerLineHeight(drawState.font);
+                        pos.y += getSmallerLineHeight(*drawState.fontFace, drawState.font);
                         break;
 
                     case ControlCodes::newline:
                         pos.x = origin.x;
-                        pos.y += getLineHeight(drawState.font);
+                        pos.y += getLineHeight(*drawState.fontFace, drawState.font);
                         break;
 
                     case ControlCodes::moveX:
@@ -268,10 +339,8 @@ namespace OpenLoco::Gfx
                             // When off-screen in the y dimension there is no requirement to keep pos.x correct
                             if (chr >= 32)
                             {
-                                const auto chrImage = getImageForCharacter(drawState.font, chr);
-                                // Use withPrimary to set imageId flag to use the correct palette code (Colour::black is not actually used)
-                                ctx.drawImagePaletteSet(pos, chrImage.withPrimary(Colour::black), PaletteMap::View{ drawState.textColours }, {});
-                                pos.x += Gfx::getCharacterWidth(drawState.font, chr);
+                                drawCharacter(ctx, drawState, pos, chr);
+                                pos.x += getCharacterAdvance(*drawState.fontFace, drawState.font, chr);
                             }
                             else
                             {
@@ -453,11 +522,11 @@ namespace OpenLoco::Gfx
             drawString(drawState, ctx, rt, origin, colour, empty);
             drawState = curDrawState;
 
-            auto wrapResult = wrapString(drawState.font, buffer, width);
+            auto wrapResult = wrapString(*drawState.fontFace, drawState.font, buffer, width);
             auto breakCount = wrapResult.second + 1;
 
             // wrapString might change the font due to formatting codes
-            uint16_t lineHeight = getLineHeight(drawState.font); // _112D404
+            uint16_t lineHeight = getLineHeight(*drawState.fontFace, drawState.font); // _112D404
 
             auto point = origin;
 
@@ -516,7 +585,7 @@ namespace OpenLoco::Gfx
             char buffer[512];
             StringManager::formatString(buffer, std::size(buffer), stringId, args);
 
-            clipString(drawState.font, width, buffer);
+            clipString(*drawState.fontFace, drawState.font, width, buffer);
 
             return drawString(drawState, ctx, rt, origin, colour, buffer);
         }
@@ -540,7 +609,7 @@ namespace OpenLoco::Gfx
             char buffer[512];
             StringManager::formatString(buffer, std::size(buffer), stringId, args);
 
-            uint16_t width = getStringWidth(drawState.font, buffer);
+            uint16_t width = getStringWidth(*drawState.fontFace, drawState.font, buffer);
 
             auto point = origin;
             point.x -= width;
@@ -567,7 +636,7 @@ namespace OpenLoco::Gfx
             char buffer[512];
             StringManager::formatString(buffer, std::size(buffer), stringId, args);
 
-            uint16_t width = getStringWidth(drawState.font, buffer);
+            uint16_t width = getStringWidth(*drawState.fontFace, drawState.font, buffer);
             auto point = origin;
             point.x -= width;
 
@@ -602,7 +671,7 @@ namespace OpenLoco::Gfx
             char buffer[512];
             StringManager::formatString(buffer, std::size(buffer), stringId, args);
 
-            uint16_t width = getStringWidth(drawState.font, buffer);
+            uint16_t width = getStringWidth(*drawState.fontFace, drawState.font, buffer);
 
             auto point = drawString(drawState, ctx, rt, origin, colour, buffer);
 
@@ -635,7 +704,7 @@ namespace OpenLoco::Gfx
             char buffer[512];
             StringManager::formatString(buffer, std::size(buffer), stringId, args);
 
-            uint16_t width = getStringWidth(drawState.font, buffer);
+            uint16_t width = getStringWidth(*drawState.fontFace, drawState.font, buffer);
 
             auto point = origin;
             point.x = origin.x - (width / 2);
@@ -669,7 +738,7 @@ namespace OpenLoco::Gfx
             char buffer[512];
             StringManager::formatString(buffer, std::size(buffer), stringId, args);
 
-            width = clipString(drawState.font, width, buffer);
+            width = clipString(*drawState.fontFace, drawState.font, width, buffer);
 
             auto point = Ui::Point(origin.x - (width / 2), origin.y);
             return drawString(drawState, ctx, rt, point, colour, buffer);
@@ -705,11 +774,11 @@ namespace OpenLoco::Gfx
             char buffer[512];
             StringManager::formatString(buffer, std::size(buffer), stringId, args);
 
-            auto wrapResult = wrapString(drawState.font, buffer, width);
+            auto wrapResult = wrapString(*drawState.fontFace, drawState.font, buffer, width);
             auto breakCount = wrapResult.second + 1;
 
             // wrapString might change the font due to formatting codes
-            uint16_t lineHeight = getLineHeight(drawState.font); // _112D404
+            uint16_t lineHeight = getLineHeight(*drawState.fontFace, drawState.font); // _112D404
 
             Ui::Point basePoint = origin;
             basePoint.y -= (lineHeight / 2) * (breakCount - 1);
@@ -720,7 +789,7 @@ namespace OpenLoco::Gfx
 
             for (auto i = 0; ptr != nullptr && i < breakCount; i++)
             {
-                lineWidth = getStringWidth(drawState.font, ptr);
+                lineWidth = getStringWidth(*drawState.fontFace, drawState.font, ptr);
                 maxLineWidth = std::max(lineWidth, maxLineWidth);
 
                 auto point = basePoint;
@@ -763,7 +832,7 @@ namespace OpenLoco::Gfx
 
             for (auto i = 0; i < linebreakCount + 1 && ptr != nullptr; ++i)
             {
-                uint16_t lineWidth = getStringWidth(drawState.font, ptr);
+                uint16_t lineWidth = getStringWidth(*drawState.fontFace, drawState.font, ptr);
 
                 auto point = basePoint;
                 point.x -= lineWidth / 2;
@@ -771,7 +840,7 @@ namespace OpenLoco::Gfx
                 drawString(drawState, ctx, rt, point, AdvancedColour::FE(), ptr);
 
                 ptr = advanceToNextLineWrapped(ptr);
-                basePoint.y += getLineHeight(drawState.font);
+                basePoint.y += getLineHeight(*drawState.fontFace, drawState.font);
             }
 
             return basePoint;
@@ -848,12 +917,12 @@ namespace OpenLoco::Gfx
 
                     case ControlCodes::newlineSmaller:
                         pos.x = loc.x;
-                        pos.y += getSmallerLineHeight(drawState.font);
+                        pos.y += getSmallerLineHeight(*drawState.fontFace, drawState.font);
                         break;
 
                     case ControlCodes::newline:
                         pos.x = loc.x;
-                        pos.y += getLineHeight(drawState.font);
+                        pos.y += getLineHeight(*drawState.fontFace, drawState.font);
                         break;
 
                     case ControlCodes::moveX:
@@ -994,17 +1063,15 @@ namespace OpenLoco::Gfx
                         {
                             if (pos.x + 26 < rt.x)
                             {
-                                pos.x += Gfx::getCharacterWidth(drawState.font, chr);
+                                pos.x += getCharacterAdvance(*drawState.fontFace, drawState.font, chr);
                                 yOffsets++;
                             }
                             else
                             {
                                 if (chr >= 32)
                                 {
-                                    // Use withPrimary to set imageId flag to use the correct palette code (Colour::black is not actually used)
-                                    const auto chrImage = getImageForCharacter(drawState.font, chr);
-                                    ctx.drawImagePaletteSet(pos + Ui::Point(0, *yOffsets), chrImage.withPrimary(Colour::black), PaletteMap::View{ drawState.textColours }, {});
-                                    pos.x += Gfx::getCharacterWidth(drawState.font, chr);
+                                    drawCharacter(ctx, drawState, pos + Ui::Point(0, *yOffsets), chr);
+                                    pos.x += getCharacterAdvance(*drawState.fontFace, drawState.font, chr);
                                     yOffsets++;
                                 }
                                 else
@@ -1069,12 +1136,12 @@ namespace OpenLoco::Gfx
 
                     case ControlCodes::newlineSmaller:
                         pos.x = origin.x;
-                        pos.y += getSmallerLineHeight(drawState.font);
+                        pos.y += getSmallerLineHeight(*drawState.fontFace, drawState.font);
                         break;
 
                     case ControlCodes::newline:
                         pos.x = origin.x;
-                        pos.y += getLineHeight(drawState.font);
+                        pos.y += getLineHeight(*drawState.fontFace, drawState.font);
                         break;
 
                     case ControlCodes::moveX:
@@ -1222,10 +1289,8 @@ namespace OpenLoco::Gfx
                             // When off-screen in the y dimension there is no requirement to keep pos.x correct
                             if (chr >= 32)
                             {
-                                // Use withPrimary to set imageId flag to use the correct palette code (Colour::black is not actually used)
-                                const auto chrImage = getImageForCharacter(drawState.font, chr);
-                                ctx.drawImagePaletteSet(pos, chrImage.withPrimary(Colour::black), PaletteMap::View{ drawState.textColours }, {});
-                                pos.x += Gfx::getCharacterWidth(drawState.font, chr);
+                                drawCharacter(ctx, drawState, pos, chr);
+                                pos.x += getCharacterAdvance(*drawState.fontFace, drawState.font, chr);
                             }
                             else
                             {
@@ -1261,11 +1326,11 @@ namespace OpenLoco::Gfx
             char buffer[512];
             StringManager::formatString(buffer, std::size(buffer), stringId);
 
-            const auto numLinesToDisplayAllChars = wrapStringTicker(drawState.font, buffer, width, numCharactersToDisplay);
+            const auto numLinesToDisplayAllChars = wrapStringTicker(*drawState.fontFace, drawState.font, buffer, width, numCharactersToDisplay);
             const auto lineToDisplayFrom = numLinesToDisplayAllChars - numLinesToDisplay;
 
             // wrapString might change the font due to formatting codes
-            uint16_t lineHeight = getLineHeight(drawState.font); // _112D404
+            uint16_t lineHeight = getLineHeight(*drawState.fontFace, drawState.font); // _112D404
 
             Ui::Point point = origin;
             if (lineToDisplayFrom > 0)
@@ -1277,7 +1342,7 @@ namespace OpenLoco::Gfx
             auto numChars = numCharactersToDisplay;
             for (auto i = 0; ptr != nullptr && i < numLinesToDisplayAllChars; i++)
             {
-                uint16_t lineWidth = getStringWidth(drawState.font, ptr);
+                uint16_t lineWidth = getStringWidth(*drawState.fontFace, drawState.font, ptr);
 
                 // special drawstring
                 numChars = drawStringMaxChars(drawState, ctx, rt, point - Ui::Point(lineWidth / 2, 0), AdvancedColour::FE(), reinterpret_cast<uint8_t*>(const_cast<char*>(ptr)), numChars);
@@ -1289,7 +1354,7 @@ namespace OpenLoco::Gfx
         // 0x00495301
         // Note: Returned break count is -1. TODO: Refactor out this -1.
         // @return maxWidth @<cx> (numLinesToDisplayAllChars-1) @<di>
-        static std::pair<uint16_t, uint16_t> wrapString(Font font, char* buffer, uint16_t stringWidth)
+        static std::pair<uint16_t, uint16_t> wrapString(const FontFace& fontFace, Font font, char* buffer, uint16_t stringWidth)
         {
             // std::vector<const char*> wrap; TODO: refactor to return pointers to line starts
             uint16_t wrapCount = 0;
@@ -1376,7 +1441,7 @@ namespace OpenLoco::Gfx
                             wordStart = ptr;
                             lastWordLineWith = lineWidth;
                         }
-                        lineWidth += Gfx::getCharacterWidth(font, static_cast<uint8_t>(*ptr));
+                        lineWidth += getCharacterAdvance(fontFace, font, static_cast<uint8_t>(*ptr));
                     }
                 }
                 if (lineWidth >= stringWidth || *ptr == '\0')
@@ -1412,7 +1477,7 @@ namespace OpenLoco::Gfx
         // 0x0049544E
         // Vanilla would also return maxWidth @<cx> (breakCount-1) @<di>
         // @return numLinesToDisplayAllChars @<ax>
-        static uint16_t wrapStringTicker(Font font, char* buffer, uint16_t stringWidth, uint16_t numCharacters)
+        static uint16_t wrapStringTicker(const FontFace& fontFace, Font font, char* buffer, uint16_t stringWidth, uint16_t numCharacters)
         {
             // std::vector<const char*> wrap; TODO: refactor to return pointers to line starts
             uint16_t numLinesToDisplayAllChars = 1;
@@ -1503,7 +1568,7 @@ namespace OpenLoco::Gfx
                         }
 
                         charNum--;
-                        lineWidth += Gfx::getCharacterWidth(font, static_cast<uint8_t>(*ptr));
+                        lineWidth += getCharacterAdvance(fontFace, font, static_cast<uint8_t>(*ptr));
                     }
                 }
                 if (lineWidth >= stringWidth || *ptr == '\0')
@@ -1539,7 +1604,7 @@ namespace OpenLoco::Gfx
         }
 
         // 0x004957C4
-        static int16_t clipString(Font font, int16_t width, char* string)
+        static int16_t clipString(const FontFace& fontFace, Font font, int16_t width, char* string)
         {
             if (width < 6)
             {
@@ -1548,7 +1613,7 @@ namespace OpenLoco::Gfx
             }
 
             // If width of the full string is less than allowed width then we don't need to clip
-            auto clippedWidth = getStringWidth(font, string);
+            auto clippedWidth = getStringWidth(fontFace, font, string);
             if (clippedWidth <= width)
             {
                 return clippedWidth;
@@ -1618,7 +1683,7 @@ namespace OpenLoco::Gfx
                 auto ellipseString = curString;
                 ellipseString.append("...");
 
-                auto ellipsedWidth = getStringWidth(font, ellipseString.c_str());
+                auto ellipsedWidth = getStringWidth(fontFace, font, ellipseString.c_str());
                 if (ellipsedWidth < width)
                 {
                     // Keep best string with ellipse
@@ -1627,10 +1692,10 @@ namespace OpenLoco::Gfx
                 else
                 {
                     StringManager::locoStrcpy(string, bestString.c_str());
-                    return getStringWidth(font, string);
+                    return getStringWidth(fontFace, font, string);
                 }
             }
-            return getStringWidth(font, string);
+            return getStringWidth(fontFace, font, string);
         }
 
         /**
@@ -1639,7 +1704,7 @@ namespace OpenLoco::Gfx
          * @param buffer @<esi>
          * @return width @<cx>
          */
-        static uint16_t getStringWidth(Font font, const char* str)
+        static uint16_t getStringWidth(const FontFace& fontFace, Font font, const char* str)
         {
             uint16_t width = 0;
             while (*str != '\0')
@@ -1649,7 +1714,7 @@ namespace OpenLoco::Gfx
 
                 if (chr >= 32)
                 {
-                    width += Gfx::getCharacterWidth(font, chr);
+                    width += getCharacterAdvance(fontFace, font, chr);
                     continue;
                 }
 
@@ -1724,7 +1789,7 @@ namespace OpenLoco::Gfx
             return width;
         }
 
-        static std::tuple<uint16_t, const char*, Font> getStringWidthOneLine(const char* ptr, Font font)
+        static std::tuple<uint16_t, const char*, Font> getStringWidthOneLine(const FontFace& fontFace, const char* ptr, Font font)
         {
             uint16_t lineWidth = 0;
             for (; *ptr != '\0'; ++ptr)
@@ -1786,7 +1851,7 @@ namespace OpenLoco::Gfx
                 }
                 else
                 {
-                    lineWidth += Gfx::getCharacterWidth(font, chr);
+                    lineWidth += getCharacterAdvance(fontFace, font, chr);
                 }
             }
             return std::make_tuple(lineWidth, ptr, font);
@@ -1795,13 +1860,13 @@ namespace OpenLoco::Gfx
         // 0x00495715
         // @param buffer @<esi>
         // @return width @<cx>
-        static uint16_t getStringWidthNewLined(Font font, const char* buffer)
+        static uint16_t getStringWidthNewLined(const FontFace& fontFace, Font font, const char* buffer)
         {
             uint16_t maxWidth = 0;
 
             for (auto* ptr = buffer; *ptr != '\0'; ++ptr)
             {
-                auto [lineWidth, nextLine, nextFont] = getStringWidthOneLine(ptr, font);
+                auto [lineWidth, nextLine, nextFont] = getStringWidthOneLine(fontFace, ptr, font);
                 ptr = nextLine;
                 font = nextFont;
                 maxWidth = std::max(maxWidth, lineWidth);
@@ -1815,7 +1880,7 @@ namespace OpenLoco::Gfx
          * @param buffer @<esi>
          * @return width @<cx>
          */
-        static uint16_t getMaxStringWidth(Font font, const char* str)
+        static uint16_t getMaxStringWidth(const FontFace& fontFace, Font font, const char* str)
         {
             uint16_t width = 0;
             uint16_t maxWidth = 0;
@@ -1827,7 +1892,7 @@ namespace OpenLoco::Gfx
 
                 if (chr >= 32)
                 {
-                    width += Gfx::getCharacterWidth(font, chr);
+                    width += getCharacterAdvance(fontFace, font, chr);
                     continue;
                 }
 
@@ -1906,6 +1971,16 @@ namespace OpenLoco::Gfx
 
     } // namespace Impl
 
+    static TextDrawingState makeDrawState(Font font, TextDrawFlags fontFlags)
+    {
+        TextDrawingState drawState;
+        drawState.font = font;
+        drawState.fontFlags = fontFlags;
+        drawState.fontFace = FontManager::get().getActiveFont();
+        drawState.fontOffset = FontManager::get().getFontOffset();
+        return drawState;
+    }
+
     TextRenderer::TextRenderer(DrawingContext& ctx)
         : _ctx(ctx)
     {
@@ -1923,41 +1998,39 @@ namespace OpenLoco::Gfx
 
     int16_t TextRenderer::clipString(int16_t width, char* string) const
     {
-        return Impl::clipString(_currentFontSpriteBase, width, string);
+        return Impl::clipString(*FontManager::get().getActiveFont(), _currentFontSpriteBase, width, string);
     }
 
     int16_t TextRenderer::clipString(Font font, int16_t width, char* string)
     {
-        return Impl::clipString(font, width, string);
+        return Impl::clipString(*FontManager::get().getActiveFont(), font, width, string);
     }
 
     uint16_t TextRenderer::getStringWidth(const char* buffer) const
     {
-        return Impl::getStringWidth(_currentFontSpriteBase, buffer);
+        return Impl::getStringWidth(*FontManager::get().getActiveFont(), _currentFontSpriteBase, buffer);
     }
 
     uint16_t TextRenderer::getStringWidth(const Font base, const char* buffer)
     {
-        return Impl::getStringWidth(base, buffer);
+        return Impl::getStringWidth(*FontManager::get().getActiveFont(), base, buffer);
     }
 
     uint16_t TextRenderer::getMaxStringWidth(const char* buffer) const
     {
-        return Impl::getMaxStringWidth(_currentFontSpriteBase, buffer);
+        return Impl::getMaxStringWidth(*FontManager::get().getActiveFont(), _currentFontSpriteBase, buffer);
     }
 
     uint16_t TextRenderer::getMaxStringWidth(Font font, const char* buffer)
     {
-        return Impl::getMaxStringWidth(font, buffer);
+        return Impl::getMaxStringWidth(*FontManager::get().getActiveFont(), font, buffer);
     }
 
     Ui::Point TextRenderer::drawString(Ui::Point origin, AdvancedColour colour, const char* str)
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawString(drawState, _ctx, rt, origin, colour, str);
     }
@@ -1966,9 +2039,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringLeft(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -1977,9 +2048,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringLeftClipped(drawState, _ctx, rt, origin, width, colour, stringId, args);
     }
@@ -1988,9 +2057,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringLeftUnderline(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -1999,9 +2066,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringLeftWrapped(drawState, _ctx, rt, origin, width, colour, stringId, args);
     }
@@ -2010,9 +2075,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringCentred(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -2021,9 +2084,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringCentredClipped(drawState, _ctx, rt, origin, width, colour, stringId, args);
     }
@@ -2032,9 +2093,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringCentredRaw(drawState, _ctx, rt, origin, linebreakCount, colour, wrappedStr);
     }
@@ -2043,9 +2102,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringCentredWrapped(drawState, _ctx, rt, origin, width, colour, stringId, args);
     }
@@ -2054,9 +2111,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringRight(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -2065,9 +2120,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringRightUnderline(drawState, _ctx, rt, origin, colour, stringId, args);
     }
@@ -2076,9 +2129,7 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         return Impl::drawStringYOffsets(drawState, _ctx, rt, loc, colour, str, yOffsets);
     }
@@ -2087,41 +2138,39 @@ namespace OpenLoco::Gfx
     {
         auto& rt = _ctx.currentRenderTarget();
 
-        TextDrawingState drawState;
-        drawState.font = _currentFontSpriteBase;
-        drawState.fontFlags = _currentFontFlags;
+        auto drawState = makeDrawState(_currentFontSpriteBase, _currentFontFlags);
 
         Impl::drawStringTicker(drawState, _ctx, rt, origin, stringId, colour, numLinesToDisplay, numCharactersToDisplay, width);
     }
 
     uint16_t TextRenderer::getStringWidthNewLined(const char* buffer) const
     {
-        return Impl::getStringWidthNewLined(_currentFontSpriteBase, buffer);
+        return Impl::getStringWidthNewLined(*FontManager::get().getActiveFont(), _currentFontSpriteBase, buffer);
     }
 
     uint16_t TextRenderer::getStringWidthNewLined(Font font, const char* buffer)
     {
-        return Impl::getStringWidthNewLined(font, buffer);
+        return Impl::getStringWidthNewLined(*FontManager::get().getActiveFont(), font, buffer);
     }
 
     std::pair<uint16_t, uint16_t> TextRenderer::wrapString(char* buffer, uint16_t stringWidth) const
     {
-        return Impl::wrapString(_currentFontSpriteBase, buffer, stringWidth);
+        return Impl::wrapString(*FontManager::get().getActiveFont(), _currentFontSpriteBase, buffer, stringWidth);
     }
 
     std::pair<uint16_t, uint16_t> TextRenderer::wrapString(Font font, char* buffer, uint16_t stringWidth)
     {
-        return Impl::wrapString(font, buffer, stringWidth);
+        return Impl::wrapString(*FontManager::get().getActiveFont(), font, buffer, stringWidth);
     }
 
     uint16_t TextRenderer::getLineHeight(Font font)
     {
-        return Impl::getLineHeight(font);
+        return Impl::getLineHeight(*FontManager::get().getActiveFont(), font);
     }
 
     uint16_t TextRenderer::getSmallerLineHeight(Font font)
     {
-        return Impl::getSmallerLineHeight(font);
+        return Impl::getSmallerLineHeight(*FontManager::get().getActiveFont(), font);
     }
 
 }

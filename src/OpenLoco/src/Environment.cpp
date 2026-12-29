@@ -260,6 +260,7 @@ namespace OpenLoco::Environment
         Logging::info("Using landscape path: {}", _configurablePaths.landscapes.u8string());
 
         autoCreateDirectory(getPath(PathId::customObjects));
+        autoCreateDirectory(getPath(PathId::userFonts));
     }
 
     class ThousandsSepFacet : public std::numpunct<char>
@@ -301,9 +302,11 @@ namespace OpenLoco::Environment
             case PathId::heightmap:
             case PathId::customObjects:
             case PathId::screenshots:
+            case PathId::userFonts:
                 return Platform::getUserDirectory();
             case PathId::languageFiles:
             case PathId::objects:
+            case PathId::fonts:
                 return Platform::getDataDirectory();
             default:
                 return _configurablePaths.install;
@@ -312,7 +315,7 @@ namespace OpenLoco::Environment
 
     static fs::path getSubPath(PathId id)
     {
-        static constexpr std::array<const char*, 60> kPaths = {
+        static constexpr std::array<const char*, 62> kPaths = {
             "Data/g1.DAT",
             "plugin.dat",
             "plugin2.dat",
@@ -373,6 +376,8 @@ namespace OpenLoco::Environment
             "objects",
             "objects",
             "screenshots",
+            "fonts",
+            "fonts",
         };
 
         size_t index = (size_t)id;

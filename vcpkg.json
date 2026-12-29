@@ -25,7 +25,8 @@
           "platform": "linux"
         }
       ]
-    }
+    },
+    "sdl3-ttf"
   ],
   "default-features": [
     "libstdcxx-execution"
