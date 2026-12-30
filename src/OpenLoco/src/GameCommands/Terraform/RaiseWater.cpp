@@ -40,7 +40,7 @@ namespace OpenLoco::GameCommands
             auto baseZ = surface->baseZ();
             if (surface->water())
             {
-                baseZ = surface->waterHeight();
+                baseZ = surface->water() * kMicroToSmallZStep;
             }
 
             lowestBaseZ = std::min<SmallZ>(lowestBaseZ, baseZ);
