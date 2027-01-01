@@ -60,7 +60,9 @@ namespace OpenLoco::Audio
 
     // Effects
     ReverbId createReverb(const ReverbParams& params);
-    void setReverb(AudioHandle handle, uint32_t slot, ReverbId reverb);
+    void setReverbGain(ReverbId reverb, float gain);
+    void setReverb(AudioHandle handle, uint32_t slot, ReverbId reverb, float gain = 1.0f);
+    void setDirectFilter(AudioHandle handle, float gain, float gainHF);
 
     void updateInstances();
     void beginUpdate();

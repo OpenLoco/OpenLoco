@@ -199,6 +199,7 @@ namespace OpenLoco::Audio
                 sound.activeSoundId = sound.drivingSoundId;
                 sound.audioHandle = create(*buffer, ChannelId::vehicles, attribs);
                 setReverb(sound.audioHandle, kTunnelReverbSlot, underground ? _tunnelReverb : ReverbId::null);
+                setDistanceEffect(sound.audioHandle, viewport->zoom);
                 if (attribs.loop)
                 {
                     setPlaybackOffset(sound.audioHandle, getPlaybackOffset(base.id));
@@ -215,6 +216,7 @@ namespace OpenLoco::Audio
         }
 
         setReverb(sound.audioHandle, kTunnelReverbSlot, underground ? _tunnelReverb : ReverbId::null);
+        setDistanceEffect(sound.audioHandle, viewport->zoom);
         setAttributes(sound.audioHandle, attribs);
     }
 

@@ -9,6 +9,11 @@
 #include <string>
 #include <vector>
 
+namespace OpenLoco
+{
+    class ZoomLevel;
+}
+
 namespace OpenLoco::Ui
 {
     struct Viewport;
@@ -115,6 +120,7 @@ namespace OpenLoco::Audio
 
     int32_t calculatePan(const coord_t coord, const int32_t screenSize);
     FVector3 getListenerRelativePosition(const Ui::Viewport& viewport, const World::Pos3& pos);
+    void setDistanceEffect(AudioHandle handle, ZoomLevel zoom);
 
     int32_t percentToDb(int32_t percent);
     int32_t dbToPercent(int32_t db);

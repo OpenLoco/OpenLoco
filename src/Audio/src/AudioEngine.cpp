@@ -39,6 +39,19 @@ namespace OpenLoco::Audio
     {
         ALuint effect{};
         ALuint effectSlot{};
+        float gain = 1.0f;
+    };
+
+    struct ReverbSlot
+    {
+        ReverbId reverb = ReverbId::null;
+        float gain = 1.0f;
+    };
+
+    struct DirectFilter
+    {
+        float gain = 1.0f;
+        float gainHF = 1.0f;
     };
 
     struct AppliedState
@@ -60,7 +73,8 @@ namespace OpenLoco::Audio
         Clock::time_point lastUpdate{};
         AudioAttributes attribs{};
         int32_t distanceVolume{};
-        std::array<ReverbId, kMaxReverbSlots> reverbs{ ReverbId::null, ReverbId::null };
+        std::array<ReverbSlot, kMaxReverbSlots> reverbSlots{};
+        DirectFilter directFilter{};
         AppliedState applied{};
         uint16_t generation{};
         ChannelId channel{};
@@ -90,6 +104,7 @@ namespace OpenLoco::Audio
     static std::array<int32_t, static_cast<size_t>(ChannelId::count)> _channelVolumes{};
 
     static std::vector<Reverb> _reverbs;
+    static ALuint _lowpassFilter = 0;
     static uint32_t _numReverbSlots = 0;
     static bool _reverbAvailable = false;
 
@@ -233,6 +248,26 @@ namespace OpenLoco::Audio
         alSourcei(inst.sourceId, AL_LOOPING, inst.attribs.loop ? AL_TRUE : AL_FALSE);
     }
 
+    static ALint getLowpassFilter(float gain, float gainHF)
+    {
+        if (gain >= 1.0f && gainHF >= 1.0f)
+        {
+            return AL_FILTER_NULL;
+        }
+        alFilterf(_lowpassFilter, AL_LOWPASS_GAIN, gain);
+        alFilterf(_lowpassFilter, AL_LOWPASS_GAINHF, gainHF);
+        return static_cast<ALint>(_lowpassFilter);
+    }
+
+    static void applyDirectFilter(const AudioInstance& inst)
+    {
+        if (!_reverbAvailable || inst.sourceId == 0)
+        {
+            return;
+        }
+        alSourcei(inst.sourceId, AL_DIRECT_FILTER, getLowpassFilter(inst.directFilter.gain, inst.directFilter.gainHF));
+    }
+
     static void applyReverb(const AudioInstance& inst, uint32_t slot)
     {
         if (inst.sourceId == 0 || slot >= _numReverbSlots)
@@ -240,9 +275,11 @@ namespace OpenLoco::Audio
             return;
         }
 
-        const auto index = static_cast<size_t>(inst.reverbs[slot]);
+        const auto& reverbSlot = inst.reverbSlots[slot];
+        const auto index = static_cast<size_t>(reverbSlot.reverb);
         const auto effectSlot = index < _reverbs.size() ? _reverbs[index].effectSlot : AL_EFFECTSLOT_NULL;
-        alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(effectSlot), static_cast<ALint>(slot), AL_FILTER_NULL);
+        const auto filter = getLowpassFilter(reverbSlot.gain, 1.0f);
+        alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(effectSlot), static_cast<ALint>(slot), filter);
     }
 
     static uint32_t acquireSource()
@@ -279,10 +316,14 @@ namespace OpenLoco::Audio
         alSourcei(inst.sourceId, AL_BUFFER, 0);
         for (uint32_t slot = 0; slot < _numReverbSlots; ++slot)
         {
-            if (inst.reverbs[slot] != ReverbId::null)
+            if (inst.reverbSlots[slot].reverb != ReverbId::null)
             {
                 alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, static_cast<ALint>(slot), AL_FILTER_NULL);
             }
+        }
+        if (_reverbAvailable)
+        {
+            alSourcei(inst.sourceId, AL_DIRECT_FILTER, AL_FILTER_NULL);
         }
         _freeSources.push_back(inst.sourceId);
         inst.sourceId = 0;
@@ -341,9 +382,10 @@ namespace OpenLoco::Audio
         applyPitch(inst);
         applyPosition(inst);
         applyLoop(inst);
+        applyDirectFilter(inst);
         for (uint32_t slot = 0; slot < _numReverbSlots; ++slot)
         {
-            if (inst.reverbs[slot] != ReverbId::null)
+            if (inst.reverbSlots[slot].reverb != ReverbId::null)
             {
                 applyReverb(inst, slot);
             }
@@ -477,6 +519,9 @@ namespace OpenLoco::Audio
             alcGetIntegerv(_alcDevice, ALC_MAX_AUXILIARY_SENDS, 1, &numSlots);
             _numReverbSlots = std::min(static_cast<uint32_t>(std::max(numSlots, 0)), kMaxReverbSlots);
 
+            alGenFilters(1, &_lowpassFilter);
+            alFilteri(_lowpassFilter, AL_FILTER_TYPE, AL_FILTER_LOWPASS);
+
             Logging::info("OpenAL EFX reverb initialized, {} reverb slots per source.", _numReverbSlots);
         }
 
@@ -499,6 +544,11 @@ namespace OpenLoco::Audio
             alDeleteEffects(1, &reverb.effect);
         }
         _reverbs.clear();
+        if (_lowpassFilter != 0)
+        {
+            alDeleteFilters(1, &_lowpassFilter);
+            _lowpassFilter = 0;
+        }
         _numReverbSlots = 0;
         _reverbAvailable = false;
         if (_alcContext != nullptr)
@@ -923,15 +973,45 @@ namespace OpenLoco::Audio
         return static_cast<ReverbId>(_reverbs.size() - 1);
     }
 
-    void setReverb(AudioHandle handle, uint32_t slot, ReverbId reverb)
+    void setReverbGain(ReverbId reverb, float gain)
     {
-        auto* inst = getInstance(handle);
-        if (inst == nullptr || slot >= kMaxReverbSlots || inst->reverbs[slot] == reverb)
+        const auto index = static_cast<size_t>(reverb);
+        if (index >= _reverbs.size() || _reverbs[index].gain == gain)
         {
             return;
         }
-        inst->reverbs[slot] = reverb;
+        _reverbs[index].gain = gain;
+        alAuxiliaryEffectSlotf(_reverbs[index].effectSlot, AL_EFFECTSLOT_GAIN, gain);
+    }
+
+    void setReverb(AudioHandle handle, uint32_t slot, ReverbId reverb, float gain)
+    {
+        auto* inst = getInstance(handle);
+        if (inst == nullptr || slot >= kMaxReverbSlots)
+        {
+            return;
+        }
+
+        auto& reverbSlot = inst->reverbSlots[slot];
+        if (reverbSlot.reverb == reverb && reverbSlot.gain == gain)
+        {
+            return;
+        }
+        reverbSlot.reverb = reverb;
+        reverbSlot.gain = gain;
         applyReverb(*inst, slot);
+    }
+
+    void setDirectFilter(AudioHandle handle, float gain, float gainHF)
+    {
+        auto* inst = getInstance(handle);
+        if (inst == nullptr || (inst->directFilter.gain == gain && inst->directFilter.gainHF == gainHF))
+        {
+            return;
+        }
+        inst->directFilter.gain = gain;
+        inst->directFilter.gainHF = gainHF;
+        applyDirectFilter(*inst);
     }
 
     // Global control

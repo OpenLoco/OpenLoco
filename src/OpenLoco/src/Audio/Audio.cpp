@@ -38,6 +38,37 @@ namespace OpenLoco::Audio
     static constexpr int32_t kPlayAtLocation = 0x8001;
     static constexpr int32_t kVolumeDbMin = -10000;
 
+    static constexpr ReverbParams kDistantReverb = {
+        .density = 1.0f,
+        .diffusion = 0.3f,
+        .gain = 0.6f,
+        .gainHF = 0.15f,
+        .decayTime = 3.0f,
+        .decayHFRatio = 0.5f,
+        .reflectionsGain = 0.0f,
+        .reflectionsDelay = 0.03f,
+        .lateReverbGain = 1.26f,
+        .lateReverbDelay = 0.1f,
+    };
+    static constexpr uint32_t kDistantReverbSlot = 1;
+
+    struct DistanceEffect
+    {
+        float directGain;
+        float directGainHF;
+        float reverbGain;
+    };
+
+    static constexpr std::array<DistanceEffect, 4> kDistanceEffects = { {
+        { 1.0f, 1.0f, 0.0f },
+        { 1.0f, 0.6f, 0.03f },
+        { 1.0f, 0.3f, 0.08f },
+        { 1.0f, 0.12f, 0.15f },
+    } };
+
+    static ReverbId _distantReverb = ReverbId::null;
+    static float _distantReverbGain = 0.0f;
+
     struct LocatedSound
     {
         AudioHandle handle;
@@ -252,6 +283,7 @@ namespace OpenLoco::Audio
         openDevice(cfg.audio.device);
         initialize();
         initialiseVehicleReverb();
+        _distantReverb = createReverb(kDistantReverb);
 
         setChannelVolume(ChannelId::master, percentToDb(cfg.audio.masterVolume));
         setChannelVolume(ChannelId::music, percentToDb(cfg.audio.musicVolume));
@@ -565,6 +597,29 @@ namespace OpenLoco::Audio
         return result;
     }
 
+    static const DistanceEffect& getDistanceEffect(ZoomLevel zoom)
+    {
+        const auto level = std::clamp<int32_t>(static_cast<int8_t>(zoom), 0, static_cast<int32_t>(kDistanceEffects.size()) - 1);
+        return kDistanceEffects[level];
+    }
+
+    void setDistanceEffect(AudioHandle handle, ZoomLevel zoom)
+    {
+        const auto& effect = getDistanceEffect(zoom);
+        setDirectFilter(handle, effect.directGain, effect.directGainHF);
+        setReverb(handle, kDistantReverbSlot, effect.reverbGain > 0.0f && _distantReverbGain > 0.0f ? _distantReverb : ReverbId::null);
+    }
+
+    static void tickDistantReverb()
+    {
+        const auto* viewport = WindowManager::getMainViewport();
+        if (viewport != nullptr)
+        {
+            _distantReverbGain = getDistanceEffect(viewport->zoom).reverbGain;
+            setReverbGain(_distantReverb, _distantReverbGain);
+        }
+    }
+
     static void tickLocatedSounds()
     {
         for (size_t i = 0; i < _locatedSounds.size();)
@@ -593,6 +648,7 @@ namespace OpenLoco::Audio
             auto attribs = sound.attribs;
             attribs.volume += calculateVolumeFromViewport(sound.id, sound.loc, *viewport);
             attribs.position = getListenerRelativePosition(*viewport, sound.loc);
+            setDistanceEffect(sound.handle, viewport->zoom);
             setAttributes(sound.handle, attribs);
         }
     }
@@ -630,6 +686,7 @@ namespace OpenLoco::Audio
             return;
         }
 
+        std::optional<ZoomLevel> zoom;
         std::optional<FVector3> position;
         volume += getVolumeForSoundId(id);
         const auto baseVolume = volume;
@@ -642,6 +699,7 @@ namespace OpenLoco::Audio
                 return;
             }
 
+            zoom = viewport->zoom;
             volume += calculateVolumeFromViewport(id, loc, *viewport);
             position = getListenerRelativePosition(*viewport, loc);
             pan = 0;
@@ -670,8 +728,9 @@ namespace OpenLoco::Audio
             attribs.loop = false;
             attribs.position = position;
             auto handle = create(*buffer, channel, attribs);
-            if (position.has_value())
+            if (zoom.has_value())
             {
+                setDistanceEffect(handle, *zoom);
                 attribs.volume = baseVolume;
                 _locatedSounds.push_back({ handle, id, loc, attribs });
             }
@@ -725,6 +784,7 @@ namespace OpenLoco::Audio
         _listener.viewport = nullptr;
         beginUpdate();
         updateInstances();
+        tickDistantReverb();
         tickLocatedSounds();
         tickVehicleNoise();
         tickAmbientNoise();
