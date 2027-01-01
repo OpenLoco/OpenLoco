@@ -585,9 +585,11 @@ namespace OpenLoco::Audio
 
     void tick()
     {
+        beginUpdate();
         updateInstances();
         tickVehicleNoise();
         tickAmbientNoise();
+        endUpdate();
     }
 
     void resetSoundObjects()

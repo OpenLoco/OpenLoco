@@ -41,6 +41,14 @@ namespace OpenLoco::Audio
         ALuint effectSlot{};
     };
 
+    struct AppliedState
+    {
+        std::optional<int32_t> volume;
+        std::optional<int32_t> frequency;
+        std::optional<int32_t> pan;
+        std::optional<bool> loop;
+    };
+
     struct AudioInstance
     {
         uint32_t sourceId{};
@@ -51,6 +59,7 @@ namespace OpenLoco::Audio
         Clock::time_point lastUpdate{};
         AudioAttributes attribs{};
         std::array<ReverbId, kMaxReverbSlots> reverbs{ ReverbId::null, ReverbId::null };
+        AppliedState applied{};
         uint16_t generation{};
         ChannelId channel{};
         PlaybackState state = PlaybackState::initial;
@@ -139,42 +148,45 @@ namespace OpenLoco::Audio
         return computeEffectiveVolume(inst) > kInaudibleVolume;
     }
 
-    static void applyVolume(const AudioInstance& inst)
+    static void applyVolume(AudioInstance& inst)
     {
-        if (inst.sourceId == 0)
+        const auto volume = computeEffectiveVolume(inst);
+        if (inst.sourceId == 0 || inst.applied.volume == volume)
         {
             return;
         }
-        alSourcef(inst.sourceId, AL_GAIN, volumeToGain(computeEffectiveVolume(inst)));
+        inst.applied.volume = volume;
+        alSourcef(inst.sourceId, AL_GAIN, volumeToGain(volume));
     }
 
-    static void applyPitch(const AudioInstance& inst)
+    static void applyPitch(AudioInstance& inst)
     {
-        if (inst.sourceId == 0)
+        if (inst.sourceId == 0 || inst.applied.frequency == inst.attribs.frequency)
         {
             return;
         }
+        inst.applied.frequency = inst.attribs.frequency;
         alSourcef(inst.sourceId, AL_PITCH, freqToPitch(inst.attribs.frequency));
     }
 
-    static void applyPan(const AudioInstance& inst)
+    static void applyPan(AudioInstance& inst)
     {
-        if (inst.sourceId == 0)
+        if (inst.sourceId == 0 || inst.applied.pan == inst.attribs.pan)
         {
             return;
         }
+        inst.applied.pan = inst.attribs.pan;
         auto p = std::clamp(panToPosition(inst.attribs.pan), -1.0f, 1.0f);
-        alSourcef(inst.sourceId, AL_ROLLOFF_FACTOR, 0.0f);
-        alSourcei(inst.sourceId, AL_SOURCE_RELATIVE, AL_TRUE);
         alSource3f(inst.sourceId, AL_POSITION, p, 0.0f, -std::sqrt(1.0f - p * p));
     }
 
-    static void applyLoop(const AudioInstance& inst)
+    static void applyLoop(AudioInstance& inst)
     {
-        if (inst.sourceId == 0)
+        if (inst.sourceId == 0 || inst.applied.loop == inst.attribs.loop)
         {
             return;
         }
+        inst.applied.loop = inst.attribs.loop;
         alSourcei(inst.sourceId, AL_LOOPING, inst.attribs.loop ? AL_TRUE : AL_FALSE);
     }
 
@@ -209,6 +221,8 @@ namespace OpenLoco::Audio
         if (sourceId != 0)
         {
             _alSources.push_back(sourceId);
+            alSourcef(sourceId, AL_ROLLOFF_FACTOR, 0.0f);
+            alSourcei(sourceId, AL_SOURCE_RELATIVE, AL_TRUE);
         }
         return sourceId;
     }
@@ -279,6 +293,7 @@ namespace OpenLoco::Audio
             return;
         }
 
+        inst.applied = {};
         alSourcei(inst.sourceId, AL_BUFFER, static_cast<ALint>(inst.buffer));
         applyVolume(inst);
         applyPitch(inst);
@@ -570,6 +585,22 @@ namespace OpenLoco::Audio
         }
     }
 
+    void beginUpdate()
+    {
+        if (_alcContext != nullptr)
+        {
+            alcSuspendContext(_alcContext);
+        }
+    }
+
+    void endUpdate()
+    {
+        if (_alcContext != nullptr)
+        {
+            alcProcessContext(_alcContext);
+        }
+    }
+
     AudioHandle create(BufferId buffer, ChannelId channel, const AudioAttributes& attribs)
     {
         uint32_t idx = 0;
@@ -764,7 +795,10 @@ namespace OpenLoco::Audio
         {
             return;
         }
-        advancePosition(*inst);
+        if (inst->attribs.frequency != attribs.frequency || inst->attribs.loop != attribs.loop)
+        {
+            advancePosition(*inst);
+        }
         inst->attribs = attribs;
         updateSource(*inst);
         applyPitch(*inst);

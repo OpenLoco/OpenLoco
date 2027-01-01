@@ -5,6 +5,7 @@
 #include "AudioFormat.h"
 #include "AudioHandle.h"
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -58,6 +59,8 @@ namespace OpenLoco::Audio
     void setReverb(AudioHandle handle, uint32_t slot, ReverbId reverb);
 
     void updateInstances();
+    void beginUpdate();
+    void endUpdate();
 
     // Global control
     void stopAll();
