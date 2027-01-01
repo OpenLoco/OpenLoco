@@ -16,6 +16,7 @@
 #include <OpenLoco/Core/FileStream.h>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <numeric>
 #include <unordered_map>
 
@@ -32,6 +33,7 @@ namespace OpenLoco::Audio
 {
     static constexpr int32_t kPlayAtCentre = 0x8000;
     static constexpr int32_t kPlayAtLocation = 0x8001;
+    static constexpr int32_t kVolumeDbMin = -10000;
 
     static bool _audioIsEnabled = true;
     static std::vector<std::string> _devices;
@@ -463,6 +465,32 @@ namespace OpenLoco::Audio
     {
         const auto relativePosition = (coord << 16) / std::max(screenSize, kVpSizeMin);
         return (relativePosition - (1 << 15)) / 16;
+    }
+
+    int32_t percentToDb(int32_t percent)
+    {
+        if (percent <= 0)
+        {
+            return kVolumeDbMin;
+        }
+        if (percent >= 100)
+        {
+            return 0;
+        }
+        return static_cast<int32_t>(2000.0f * std::log10(static_cast<float>(percent) / 100.0f));
+    }
+
+    int32_t dbToPercent(int32_t db)
+    {
+        if (db <= kVolumeDbMin)
+        {
+            return 0;
+        }
+        if (db >= 0)
+        {
+            return 100;
+        }
+        return static_cast<int32_t>(100.0f * std::pow(10.0f, static_cast<float>(db) / 2000.0f));
     }
 
     void playSound(SoundId id, ChannelId channel, const World::Pos3& loc, int32_t volume, int32_t pan, int32_t frequency)
