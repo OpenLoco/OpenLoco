@@ -25,18 +25,12 @@ using namespace OpenLoco::Diagnostics;
 
 namespace OpenLoco::Audio
 {
-    constexpr int8_t kVolumeModifierZoomIncrement = -35;
     constexpr int8_t kVolumeModifierUnderground = -28;
     constexpr uint8_t kVolumeModifierMax = 255;
     constexpr int32_t kVolumeMin = -100'00;
     constexpr int32_t kVehicleVolumeCalcMin = -81'91;
     constexpr int32_t kPanFalloffStart = 2048;
     constexpr int32_t kPanFalloffEnd = 4096;
-
-    static int8_t getZoomVolumeModifier(ZoomLevel zoom)
-    {
-        return std::clamp<int8_t>(static_cast<int8_t>(zoom), 0, 3) * kVolumeModifierZoomIncrement;
-    }
 
     static bool isUnderground(const World::Pos3& pos)
     {
@@ -143,8 +137,6 @@ namespace OpenLoco::Audio
         auto vpPos = World::gameToScreen(base.position, WindowManager::getCurrentRotation());
         const auto uiPoint = viewport.viewportToWindow(vpPos) + owner.position();
 
-        const auto zoomVolumeModifier = getZoomVolumeModifier(viewport.zoom);
-
         constexpr int32_t kCoordMin = std::numeric_limits<coord_t>::min();
         constexpr int32_t kCoordMax = std::numeric_limits<coord_t>::max();
         const auto panX = calculatePan(static_cast<coord_t>(std::clamp(uiPoint.x, kCoordMin, kCoordMax)), Ui::width());
@@ -154,13 +146,13 @@ namespace OpenLoco::Audio
 
         const auto falloffVolume = std::min(getFalloffVolume(panX), getFalloffVolume(panY));
 
-        const auto overallVolumeModifier = std::max(kVolumeModifierMax + undergroundModifier + zoomVolumeModifier, 0);
+        const auto overallVolumeModifier = kVolumeModifierMax + undergroundModifier;
 
         const auto volume = std::max(((soundParams.drivingSoundVolume * overallVolumeModifier) / 8) + kVehicleVolumeCalcMin + falloffVolume, kVolumeMin);
 
         AudioAttributes attribs{};
         attribs.volume = volume;
-        attribs.pan = panX;
+        attribs.position = getListenerRelativePosition(viewport, base.position);
         attribs.frequency = soundParams.drivingSoundFrequency;
         return attribs;
     }
@@ -197,10 +189,10 @@ namespace OpenLoco::Audio
         auto sid = makeObjectSoundId(sound.drivingSoundId);
         const auto underground = isUnderground(base.position);
         auto attribs = getVehicleAudioAttributes(base, sound, *vpOwner, *viewport, underground);
+        attribs.loop = shouldSoundLoop(sid);
 
         if (sound.audioHandle == AudioHandle::null)
         {
-            attribs.loop = shouldSoundLoop(sid);
             auto buffer = getSoundBuffer(sid);
             if (buffer)
             {
@@ -222,10 +214,8 @@ namespace OpenLoco::Audio
             return;
         }
 
-        setPan(sound.audioHandle, attribs.pan);
-        setPitch(sound.audioHandle, attribs.frequency);
         setReverb(sound.audioHandle, kTunnelReverbSlot, underground ? _tunnelReverb : ReverbId::null);
-        setVolume(sound.audioHandle, attribs.volume);
+        setAttributes(sound.audioHandle, attribs);
     }
 
     void tickVehicleNoise()

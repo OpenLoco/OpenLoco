@@ -9,6 +9,11 @@
 #include <string>
 #include <vector>
 
+namespace OpenLoco::Ui
+{
+    struct Viewport;
+}
+
 namespace OpenLoco::Environment
 {
     enum class PathId : uint8_t;
@@ -109,6 +114,7 @@ namespace OpenLoco::Audio
     std::optional<BufferId> loadMusicSample(Environment::PathId asset);
 
     int32_t calculatePan(const coord_t coord, const int32_t screenSize);
+    FVector3 getListenerRelativePosition(const Ui::Viewport& viewport, const World::Pos3& pos);
 
     int32_t percentToDb(int32_t percent);
     int32_t dbToPercent(int32_t db);

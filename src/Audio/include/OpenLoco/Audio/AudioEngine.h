@@ -4,6 +4,7 @@
 #include "AudioEffect.h"
 #include "AudioFormat.h"
 #include "AudioHandle.h"
+#include <OpenLoco/Math/Vector.hpp>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -12,12 +13,15 @@
 
 namespace OpenLoco::Audio
 {
+    using FVector3 = Math::Vector::TVector3<float>;
+
     struct AudioAttributes
     {
         int32_t volume{};
         int32_t pan{};
         int32_t frequency{};
         bool loop = false;
+        std::optional<FVector3> position{};
     };
 
     void initialize();

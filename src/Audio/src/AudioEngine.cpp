@@ -45,7 +45,8 @@ namespace OpenLoco::Audio
     {
         std::optional<int32_t> volume;
         std::optional<int32_t> frequency;
-        std::optional<int32_t> pan;
+        std::optional<FVector3> position;
+        std::optional<bool> positional;
         std::optional<bool> loop;
     };
 
@@ -58,6 +59,7 @@ namespace OpenLoco::Audio
         double position{};
         Clock::time_point lastUpdate{};
         AudioAttributes attribs{};
+        int32_t distanceVolume{};
         std::array<ReverbId, kMaxReverbSlots> reverbs{ ReverbId::null, ReverbId::null };
         AppliedState applied{};
         uint16_t generation{};
@@ -69,6 +71,8 @@ namespace OpenLoco::Audio
     static constexpr uint32_t kHandleIndexBits = 16;
     static constexpr uint32_t kHandleIndexMask = (1U << kHandleIndexBits) - 1;
     static constexpr int32_t kInaudibleVolume = -80'00;
+    static constexpr int32_t kInaudiblePositionalVolume = -60'00;
+    static constexpr float kDistanceRolloff = 1.5f;
 
     static ALCdevice* _alcDevice = nullptr;
     static ALCcontext* _alcContext = nullptr;
@@ -143,9 +147,21 @@ namespace OpenLoco::Audio
         return inst.attribs.volume + masterVol + channelVol;
     }
 
+    static int32_t computeDistanceVolume(const AudioAttributes& attribs)
+    {
+        if (!attribs.position.has_value())
+        {
+            return 0;
+        }
+        const auto& pos = *attribs.position;
+        const auto distance = std::max(std::sqrt(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z), 1.0f);
+        return static_cast<int32_t>(-2000.0f * kDistanceRolloff * std::log10(distance));
+    }
+
     static bool isAudible(const AudioInstance& inst)
     {
-        return computeEffectiveVolume(inst) > kInaudibleVolume;
+        const auto threshold = inst.attribs.position.has_value() ? kInaudiblePositionalVolume : kInaudibleVolume;
+        return computeEffectiveVolume(inst) + inst.distanceVolume > threshold;
     }
 
     static void applyVolume(AudioInstance& inst)
@@ -169,15 +185,42 @@ namespace OpenLoco::Audio
         alSourcef(inst.sourceId, AL_PITCH, freqToPitch(inst.attribs.frequency));
     }
 
-    static void applyPan(AudioInstance& inst)
+    static void applyPosition(AudioInstance& inst)
     {
-        if (inst.sourceId == 0 || inst.applied.pan == inst.attribs.pan)
+        if (inst.sourceId == 0)
         {
             return;
         }
-        inst.applied.pan = inst.attribs.pan;
-        auto p = std::clamp(panToPosition(inst.attribs.pan), -1.0f, 1.0f);
-        alSource3f(inst.sourceId, AL_POSITION, p, 0.0f, -std::sqrt(1.0f - p * p));
+
+        const bool positional = inst.attribs.position.has_value();
+        if (inst.applied.positional != positional)
+        {
+            inst.applied.positional = positional;
+            const auto rolloff = positional ? kDistanceRolloff : 0.0f;
+            alSourcef(inst.sourceId, AL_ROLLOFF_FACTOR, rolloff);
+            if (_reverbAvailable)
+            {
+                alSourcef(inst.sourceId, AL_ROOM_ROLLOFF_FACTOR, rolloff);
+            }
+        }
+
+        FVector3 pos{};
+        if (positional)
+        {
+            pos = *inst.attribs.position;
+        }
+        else
+        {
+            const auto p = std::clamp(panToPosition(inst.attribs.pan), -1.0f, 1.0f);
+            pos.x = p;
+            pos.z = -std::sqrt(1.0f - p * p);
+        }
+        if (inst.applied.position == pos)
+        {
+            return;
+        }
+        inst.applied.position = pos;
+        alSource3f(inst.sourceId, AL_POSITION, pos.x, pos.y, pos.z);
     }
 
     static void applyLoop(AudioInstance& inst)
@@ -221,7 +264,6 @@ namespace OpenLoco::Audio
         if (sourceId != 0)
         {
             _alSources.push_back(sourceId);
-            alSourcef(sourceId, AL_ROLLOFF_FACTOR, 0.0f);
             alSourcei(sourceId, AL_SOURCE_RELATIVE, AL_TRUE);
         }
         return sourceId;
@@ -297,7 +339,7 @@ namespace OpenLoco::Audio
         alSourcei(inst.sourceId, AL_BUFFER, static_cast<ALint>(inst.buffer));
         applyVolume(inst);
         applyPitch(inst);
-        applyPan(inst);
+        applyPosition(inst);
         applyLoop(inst);
         for (uint32_t slot = 0; slot < _numReverbSlots; ++slot)
         {
@@ -416,6 +458,8 @@ namespace OpenLoco::Audio
             _alcDevice = nullptr;
             return false;
         }
+
+        alDistanceModel(AL_EXPONENT_DISTANCE_CLAMPED);
 
         Logging::info("OpenAL {}, Vendor: {}, Renderer: {}, initialized.", alGetString(AL_VERSION), alGetString(AL_VENDOR), alGetString(AL_RENDERER));
 
@@ -636,6 +680,7 @@ namespace OpenLoco::Audio
         inst.frameCount = frameSize > 0 ? static_cast<uint32_t>(size / frameSize) : 0;
         inst.sampleRate = static_cast<uint32_t>(sampleRate);
         inst.attribs = attribs;
+        inst.distanceVolume = computeDistanceVolume(attribs);
         inst.generation = _nextGeneration++;
         inst.channel = channel;
         inst.active = true;
@@ -755,7 +800,10 @@ namespace OpenLoco::Audio
             return;
         }
         inst->attribs.pan = pan;
-        applyPan(*inst);
+        inst->attribs.position.reset();
+        inst->distanceVolume = 0;
+        updateSource(*inst);
+        applyPosition(*inst);
     }
 
     void setPitch(AudioHandle handle, int32_t frequency)
@@ -800,9 +848,10 @@ namespace OpenLoco::Audio
             advancePosition(*inst);
         }
         inst->attribs = attribs;
+        inst->distanceVolume = computeDistanceVolume(attribs);
         updateSource(*inst);
+        applyPosition(*inst);
         applyPitch(*inst);
-        applyPan(*inst);
         applyLoop(*inst);
     }
 
