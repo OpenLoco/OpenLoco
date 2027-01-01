@@ -17,6 +17,7 @@
 #include "Vehicles/VehicleTail.h"
 #include <OpenLoco/Audio/AudioEngine.h>
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 using namespace OpenLoco::Ui;
@@ -30,7 +31,7 @@ namespace OpenLoco::Audio
     constexpr int32_t kVolumeMin = -100'00;
     constexpr int32_t kVehicleVolumeCalcMin = -81'91;
     constexpr int32_t kPanFalloffStart = 2048;
-    constexpr int32_t kPanFalloffEnd = 3072;
+    constexpr int32_t kPanFalloffEnd = 4096;
 
     static int8_t getZoomVolumeModifier(ZoomLevel zoom)
     {
@@ -64,23 +65,20 @@ namespace OpenLoco::Audio
         .gain = 0.0f,
     };
 
-    static uint8_t getFalloffModifier(int32_t pan)
+    static int32_t getFalloffVolume(int32_t pan)
     {
         const auto absPan = std::abs(pan);
-
-        uint8_t falloffModifier = kVolumeModifierMax;
-        if (absPan > kPanFalloffStart)
+        if (absPan <= kPanFalloffStart)
         {
-            if (absPan > kPanFalloffEnd)
-            {
-                falloffModifier = 0;
-            }
-            else
-            {
-                falloffModifier = static_cast<uint8_t>(std::min<uint16_t>((kPanFalloffEnd - absPan) / 4, kVolumeModifierMax));
-            }
+            return 0;
         }
-        return falloffModifier;
+        if (absPan >= kPanFalloffEnd)
+        {
+            return kVolumeMin;
+        }
+
+        const auto remaining = static_cast<float>(kPanFalloffEnd - absPan) / (kPanFalloffEnd - kPanFalloffStart);
+        return static_cast<int32_t>(2000.0f * std::log10(remaining * remaining));
     }
 
     static std::pair<Ui::Window*, Viewport*> findBestViewportForEntity(const World::Pos3& position, EntityId headId)
@@ -149,14 +147,11 @@ namespace OpenLoco::Audio
 
         const auto undergroundModifier = underground ? kVolumeModifierUnderground : 0;
 
-        const auto xFalloffModifier = getFalloffModifier(panX);
-        const auto yFalloffModifier = getFalloffModifier(panY);
+        const auto falloffVolume = std::min(getFalloffVolume(panX), getFalloffVolume(panY));
 
-        const auto falloffVolumeModifier = std::min(xFalloffModifier, yFalloffModifier);
+        const auto overallVolumeModifier = std::max(kVolumeModifierMax + undergroundModifier + zoomVolumeModifier, 0);
 
-        const auto overallVolumeModifier = std::max(falloffVolumeModifier + undergroundModifier + zoomVolumeModifier, 0);
-
-        const auto volume = std::max(((soundParams.drivingSoundVolume * overallVolumeModifier) / 8) + kVehicleVolumeCalcMin, kVolumeMin);
+        const auto volume = std::max(((soundParams.drivingSoundVolume * overallVolumeModifier) / 8) + kVehicleVolumeCalcMin + falloffVolume, kVolumeMin);
 
         AudioAttributes attribs{};
         attribs.volume = volume;
