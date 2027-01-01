@@ -82,22 +82,31 @@ namespace OpenLoco::Audio
         return static_cast<int32_t>(2000.0f * std::log10(remaining * remaining));
     }
 
+    static bool isFollowingVehicle(const Ui::Window& window, EntityId headId)
+    {
+        const auto targetId = window.viewportConfigurations[0].viewportTargetSprite;
+        if (targetId == EntityId::null)
+        {
+            return false;
+        }
+        const auto* entity = EntityManager::get<EntityBase>(targetId);
+        const auto* vehicle = entity != nullptr ? entity->asBase<Vehicles::VehicleBase>() : nullptr;
+        return vehicle != nullptr && vehicle->getHead() == headId;
+    }
+
     static std::pair<Ui::Window*, Viewport*> findBestViewportForEntity(const World::Pos3& position, EntityId headId)
     {
         auto vpPos = World::gameToScreen(position, WindowManager::getCurrentRotation());
 
         auto main = WindowManager::getMainWindow();
-        if (main != nullptr && main->viewports[0] != nullptr)
+        const auto hasMainViewport = main != nullptr && main->viewports[0] != nullptr;
+        if (hasMainViewport && isFollowingVehicle(*main, headId))
         {
-            if (main->savedView.isEntityView() && main->savedView.entityId == headId)
-            {
-                return { main, main->viewports[0] };
-            }
-            if (main->viewports[0]->contains(vpPos))
-            {
-                return { main, main->viewports[0] };
-            }
+            return { main, main->viewports[0] };
         }
+
+        const auto isVisibleInMain = hasMainViewport && main->viewports[0]->contains(vpPos);
+        std::pair<Ui::Window*, Viewport*> visible{ nullptr, nullptr };
 
         for (size_t i = 0; i < WindowManager::count(); i++)
         {
@@ -111,17 +120,22 @@ namespace OpenLoco::Audio
             {
                 continue;
             }
-            if (w->savedView.isEntityView() && w->savedView.entityId == headId)
+            if (isFollowingVehicle(*w, headId))
             {
                 return { w, viewport };
             }
-            if (viewport->contains(vpPos))
+            if (!isVisibleInMain && visible.second == nullptr && viewport->contains(vpPos))
             {
-                return { w, viewport };
+                visible = { w, viewport };
             }
         }
 
-        if (main != nullptr && main->viewports[0] != nullptr)
+        if (visible.second != nullptr)
+        {
+            return visible;
+        }
+
+        if (hasMainViewport)
         {
             return { main, main->viewports[0] };
         }
@@ -205,7 +219,10 @@ namespace OpenLoco::Audio
         auto sid = makeObjectSoundId(sound.drivingSoundId);
         const auto underground = isUnderground(base.position);
         auto attribs = getVehicleAudioAttributes(base, sound, *vpOwner, *viewport, underground);
-        attribs.velocity = getListenerRelativeVelocity(velocity);
+        if (!isFollowingVehicle(*vpOwner, headId))
+        {
+            attribs.velocity = getListenerRelativeVelocity(velocity);
+        }
         attribs.loop = shouldSoundLoop(sid);
 
         if (sound.audioHandle == AudioHandle::null)
