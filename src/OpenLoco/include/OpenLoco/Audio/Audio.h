@@ -110,7 +110,7 @@ namespace OpenLoco::Audio
 
     int32_t calculatePan(const coord_t coord, const int32_t screenSize);
 
-    constexpr int32_t kVolumeDbMin = -6000;
+    constexpr int32_t kVolumeDbMin = -10000;
 
     inline int32_t percentToDb(int32_t percent)
     {
