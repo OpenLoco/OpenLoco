@@ -743,6 +743,21 @@ namespace OpenLoco::Audio
         applyPitch(*inst);
     }
 
+    void setPlaybackOffset(AudioHandle handle, float fraction)
+    {
+        auto* inst = getInstance(handle);
+        if (inst == nullptr)
+        {
+            return;
+        }
+        inst->position = static_cast<double>(inst->frameCount) * fraction;
+        inst->lastUpdate = Clock::now();
+        if (inst->sourceId != 0)
+        {
+            alSourcei(inst->sourceId, AL_SAMPLE_OFFSET, static_cast<ALint>(inst->position));
+        }
+    }
+
     void setAttributes(AudioHandle handle, const AudioAttributes& attribs)
     {
         auto* inst = getInstance(handle);
@@ -776,6 +791,17 @@ namespace OpenLoco::Audio
     int32_t getChannelVolume(ChannelId channel)
     {
         return _channelVolumes[static_cast<size_t>(channel)];
+    }
+
+    void stopChannel(ChannelId channel)
+    {
+        for (auto& inst : _instances)
+        {
+            if (inst.active && inst.channel == channel)
+            {
+                releaseInstance(inst);
+            }
+        }
     }
 
     // Effects

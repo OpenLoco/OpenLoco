@@ -45,11 +45,13 @@ namespace OpenLoco::Audio
     void setVolume(AudioHandle handle, int32_t volume);
     void setPan(AudioHandle handle, int32_t pan);
     void setPitch(AudioHandle handle, int32_t frequency);
+    void setPlaybackOffset(AudioHandle handle, float fraction);
     void setAttributes(AudioHandle handle, const AudioAttributes& attribs);
 
     // Channel volume control
     void setChannelVolume(ChannelId channel, int32_t volume);
     int32_t getChannelVolume(ChannelId channel);
+    void stopChannel(ChannelId channel);
 
     // Effects
     void setReverb(AudioHandle handle, const ReverbParams& params);
