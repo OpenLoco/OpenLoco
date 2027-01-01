@@ -27,8 +27,12 @@ namespace OpenLoco::Audio
         uint32_t sourceId{};
         ChannelId channel{};
         AudioAttributes attribs{};
+        uint16_t generation{};
         bool active = false;
     };
+
+    static constexpr uint32_t kHandleIndexBits = 16;
+    static constexpr uint32_t kHandleIndexMask = (1U << kHandleIndexBits) - 1;
 
     static ALCdevice* _alcDevice = nullptr;
     static ALCcontext* _alcContext = nullptr;
@@ -40,6 +44,7 @@ namespace OpenLoco::Audio
     static bool _isPaused = false;
 
     static std::vector<AudioInstance> _instances;
+    static uint16_t _nextGeneration = 0;
     static std::array<int32_t, static_cast<size_t>(ChannelId::count)> _channelVolumes{};
 
     static ALuint _reverbEffect = 0;
@@ -65,6 +70,11 @@ namespace OpenLoco::Audio
         return pan / kRange;
     }
 
+    static AudioHandle makeHandle(uint32_t index, uint16_t generation)
+    {
+        return static_cast<AudioHandle>((static_cast<uint32_t>(generation) << kHandleIndexBits) | index);
+    }
+
     static AudioInstance* getInstance(AudioHandle handle)
     {
         if (handle == AudioHandle::null)
@@ -72,12 +82,20 @@ namespace OpenLoco::Audio
             return nullptr;
         }
 
-        auto idx = static_cast<uint32_t>(handle);
-        if (idx >= _instances.size() || !_instances[idx].active)
+        const auto raw = static_cast<uint32_t>(handle);
+        const auto idx = raw & kHandleIndexMask;
+        const auto generation = static_cast<uint16_t>(raw >> kHandleIndexBits);
+        if (idx >= _instances.size())
         {
             return nullptr;
         }
-        return &_instances[idx];
+
+        auto& inst = _instances[idx];
+        if (!inst.active || inst.generation != generation)
+        {
+            return nullptr;
+        }
+        return &inst;
     }
 
     static float computeEffectiveGain(int32_t handleVolume, ChannelId channel)
@@ -176,7 +194,7 @@ namespace OpenLoco::Audio
         ALCint numStereo = 0;
         alcGetIntegerv(_alcDevice, ALC_MONO_SOURCES, 1, &numMono);
         alcGetIntegerv(_alcDevice, ALC_STEREO_SOURCES, 1, &numStereo);
-        _maxInstances = static_cast<std::size_t>(numMono + numStereo);
+        _maxInstances = std::min<std::size_t>(static_cast<std::size_t>(numMono + numStereo), kHandleIndexMask);
 
         Logging::info("OpenAL supports {} mono sources and {} stereo sources, total {} sources.", numMono, numStereo, _maxInstances);
 
@@ -334,6 +352,7 @@ namespace OpenLoco::Audio
         inst.sourceId = sourceId;
         inst.channel = channel;
         inst.attribs = attribs;
+        inst.generation = _nextGeneration++;
         inst.active = true;
 
         if (idx == _instances.size())
@@ -350,7 +369,7 @@ namespace OpenLoco::Audio
         applyPan(sourceId, attribs.pan);
         alSourcei(sourceId, AL_LOOPING, attribs.loop ? AL_TRUE : AL_FALSE);
 
-        return static_cast<AudioHandle>(idx);
+        return makeHandle(idx, _instances[idx].generation);
     }
 
     void destroy(AudioHandle handle)
