@@ -59,6 +59,7 @@ namespace OpenLoco::Audio
         std::optional<int32_t> volume;
         std::optional<int32_t> frequency;
         std::optional<FVector3> position;
+        std::optional<FVector3> velocity;
         std::optional<bool> positional;
         std::optional<bool> loop;
     };
@@ -87,6 +88,7 @@ namespace OpenLoco::Audio
     static constexpr int32_t kInaudibleVolume = -80'00;
     static constexpr int32_t kInaudiblePositionalVolume = -60'00;
     static constexpr float kDistanceRolloff = 1.5f;
+    static constexpr float kDopplerFactor = 0.3f;
 
     static ALCdevice* _alcDevice = nullptr;
     static ALCcontext* _alcContext = nullptr;
@@ -238,6 +240,17 @@ namespace OpenLoco::Audio
         alSource3f(inst.sourceId, AL_POSITION, pos.x, pos.y, pos.z);
     }
 
+    static void applyVelocity(AudioInstance& inst)
+    {
+        const auto& velocity = inst.attribs.velocity;
+        if (inst.sourceId == 0 || inst.applied.velocity == velocity)
+        {
+            return;
+        }
+        inst.applied.velocity = velocity;
+        alSource3f(inst.sourceId, AL_VELOCITY, velocity.x, velocity.y, velocity.z);
+    }
+
     static void applyLoop(AudioInstance& inst)
     {
         if (inst.sourceId == 0 || inst.applied.loop == inst.attribs.loop)
@@ -381,6 +394,7 @@ namespace OpenLoco::Audio
         applyVolume(inst);
         applyPitch(inst);
         applyPosition(inst);
+        applyVelocity(inst);
         applyLoop(inst);
         applyDirectFilter(inst);
         for (uint32_t slot = 0; slot < _numReverbSlots; ++slot)
@@ -502,6 +516,7 @@ namespace OpenLoco::Audio
         }
 
         alDistanceModel(AL_EXPONENT_DISTANCE_CLAMPED);
+        alDopplerFactor(kDopplerFactor);
 
         Logging::info("OpenAL {}, Vendor: {}, Renderer: {}, initialized.", alGetString(AL_VERSION), alGetString(AL_VENDOR), alGetString(AL_RENDERER));
 
@@ -901,6 +916,7 @@ namespace OpenLoco::Audio
         inst->distanceVolume = computeDistanceVolume(attribs);
         updateSource(*inst);
         applyPosition(*inst);
+        applyVelocity(*inst);
         applyPitch(*inst);
         applyLoop(*inst);
     }

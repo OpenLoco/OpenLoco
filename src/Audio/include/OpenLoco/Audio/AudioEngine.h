@@ -22,6 +22,7 @@ namespace OpenLoco::Audio
         int32_t frequency{};
         bool loop = false;
         std::optional<FVector3> position{};
+        FVector3 velocity{};
     };
 
     void initialize();

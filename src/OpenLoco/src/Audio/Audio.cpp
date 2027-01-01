@@ -597,6 +597,18 @@ namespace OpenLoco::Audio
         return result;
     }
 
+    FVector3 getListenerRelativeVelocity(const FVector3& velocity)
+    {
+        Math::Vector::TVector2<float> horizontal{};
+        horizontal.x = velocity.x;
+        horizontal.y = velocity.y;
+        const auto rotated = Math::Vector::rotate(horizontal, WindowManager::getCurrentRotation());
+
+        const auto right = (rotated.y - rotated.x) / std::numbers::sqrt2_v<float>;
+        const auto ground = (rotated.y + rotated.x) / std::numbers::sqrt2_v<float>;
+        return toListenerSpace(right, ground, velocity.z);
+    }
+
     static const DistanceEffect& getDistanceEffect(ZoomLevel zoom)
     {
         const auto level = std::clamp<int32_t>(static_cast<int8_t>(zoom), 0, static_cast<int32_t>(kDistanceEffects.size()) - 1);

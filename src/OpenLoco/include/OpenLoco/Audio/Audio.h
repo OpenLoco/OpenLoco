@@ -120,6 +120,7 @@ namespace OpenLoco::Audio
 
     int32_t calculatePan(const coord_t coord, const int32_t screenSize);
     FVector3 getListenerRelativePosition(const Ui::Viewport& viewport, const World::Pos3& pos);
+    FVector3 getListenerRelativeVelocity(const FVector3& velocity);
     void setDistanceEffect(AudioHandle handle, ZoomLevel zoom);
 
     int32_t percentToDb(int32_t percent);
