@@ -1,5 +1,6 @@
 #include "Audio/VehicleAudio.h"
 #include "Audio/Audio.h"
+#include "Config.h"
 #include "Entities/EntityManager.h"
 #include "Game.h"
 #include "GameStateFlags.h"
@@ -26,6 +27,7 @@ using namespace OpenLoco::Diagnostics;
 
 namespace OpenLoco::Audio
 {
+    constexpr int8_t kVolumeModifierZoomIncrement = -35;
     constexpr int8_t kVolumeModifierUnderground = -28;
     constexpr uint8_t kVolumeModifierMax = 255;
     constexpr int32_t kVolumeMin = -100'00;
@@ -33,6 +35,11 @@ namespace OpenLoco::Audio
     constexpr int32_t kPanFalloffStart = 2048;
     constexpr int32_t kPanFalloffEnd = 4096;
     constexpr float kMetresPerSecondPerMph = 0.44704f;
+
+    static int8_t getZoomVolumeModifier(ZoomLevel zoom)
+    {
+        return std::clamp<int8_t>(static_cast<int8_t>(zoom), 0, 3) * kVolumeModifierZoomIncrement;
+    }
 
     static bool isUnderground(const World::Pos3& pos)
     {
@@ -66,6 +73,11 @@ namespace OpenLoco::Audio
         _tunnelReverb = createReverb(kTunnelReverb);
     }
 
+    static ReverbId getTunnelReverb(bool underground)
+    {
+        return underground && Config::get().audio.enableReverb ? _tunnelReverb : ReverbId::null;
+    }
+
     static int32_t getFalloffVolume(int32_t pan)
     {
         const auto absPan = std::abs(pan);
@@ -84,6 +96,11 @@ namespace OpenLoco::Audio
 
     static bool isFollowingVehicle(const Ui::Window& window, EntityId headId)
     {
+        if (!Config::get().audio.enable3DAudio)
+        {
+            return false;
+        }
+
         const auto targetId = window.viewportConfigurations[0].viewportTargetSprite;
         if (targetId == EntityId::null)
         {
@@ -172,17 +189,26 @@ namespace OpenLoco::Audio
         const auto panX = calculatePan(static_cast<coord_t>(std::clamp(uiPoint.x, kCoordMin, kCoordMax)), Ui::width());
         const auto panY = calculatePan(static_cast<coord_t>(std::clamp(uiPoint.y, kCoordMin, kCoordMax)), Ui::height());
 
+        const auto enable3DAudio = Config::get().audio.enable3DAudio;
+        const auto zoomVolumeModifier = enable3DAudio ? 0 : getZoomVolumeModifier(viewport.zoom);
         const auto undergroundModifier = underground ? kVolumeModifierUnderground : 0;
 
         const auto falloffVolume = std::min(getFalloffVolume(panX), getFalloffVolume(panY));
 
-        const auto overallVolumeModifier = kVolumeModifierMax + undergroundModifier;
+        const auto overallVolumeModifier = std::max(kVolumeModifierMax + undergroundModifier + zoomVolumeModifier, 0);
 
         const auto volume = std::max(((soundParams.drivingSoundVolume * overallVolumeModifier) / 8) + kVehicleVolumeCalcMin + falloffVolume, kVolumeMin);
 
         AudioAttributes attribs{};
         attribs.volume = volume;
-        attribs.position = getListenerRelativePosition(viewport, base.position);
+        if (enable3DAudio)
+        {
+            attribs.position = getListenerRelativePosition(viewport, base.position);
+        }
+        else
+        {
+            attribs.pan = panX;
+        }
         attribs.frequency = soundParams.drivingSoundFrequency;
         return attribs;
     }
@@ -219,7 +245,7 @@ namespace OpenLoco::Audio
         auto sid = makeObjectSoundId(sound.drivingSoundId);
         const auto underground = isUnderground(base.position);
         auto attribs = getVehicleAudioAttributes(base, sound, *vpOwner, *viewport, underground);
-        if (!isFollowingVehicle(*vpOwner, headId))
+        if (Config::get().audio.enable3DAudio && !isFollowingVehicle(*vpOwner, headId))
         {
             attribs.velocity = getListenerRelativeVelocity(velocity);
         }
@@ -232,7 +258,7 @@ namespace OpenLoco::Audio
             {
                 sound.activeSoundId = sound.drivingSoundId;
                 sound.audioHandle = create(*buffer, ChannelId::vehicles, attribs);
-                setReverb(sound.audioHandle, kTunnelReverbSlot, underground ? _tunnelReverb : ReverbId::null);
+                setReverb(sound.audioHandle, kTunnelReverbSlot, getTunnelReverb(underground));
                 setDistanceEffect(sound.audioHandle, viewport->zoom);
                 if (attribs.loop)
                 {
@@ -249,7 +275,7 @@ namespace OpenLoco::Audio
             return;
         }
 
-        setReverb(sound.audioHandle, kTunnelReverbSlot, underground ? _tunnelReverb : ReverbId::null);
+        setReverb(sound.audioHandle, kTunnelReverbSlot, getTunnelReverb(underground));
         setDistanceEffect(sound.audioHandle, viewport->zoom);
         setAttributes(sound.audioHandle, attribs);
     }

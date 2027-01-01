@@ -114,6 +114,8 @@ namespace OpenLoco::Config
             audioConfig.playJukeboxMusic = audioNode["playJukeboxMusic"].as<bool>(true);
             audioConfig.playTitleMusic = audioNode["play_title_music"].as<bool>(true);
             audioConfig.playNewsSounds = audioNode["playNewsSounds"].as<bool>(true);
+            audioConfig.enable3DAudio = audioNode["enable3DAudio"].as<bool>(true);
+            audioConfig.enableReverb = audioNode["enableReverb"].as<bool>(true);
             audioConfig.playlist = audioNode["playlist"].as<MusicPlaylistType>(MusicPlaylistType::currentEra);
 
             if (audioNode["customJukebox"])
@@ -278,6 +280,8 @@ namespace OpenLoco::Config
         audioNode["playJukeboxMusic"] = audioConfig.playJukeboxMusic;
         audioNode["play_title_music"] = audioConfig.playTitleMusic;
         audioNode["playNewsSounds"] = audioConfig.playNewsSounds;
+        audioNode["enable3DAudio"] = audioConfig.enable3DAudio;
+        audioNode["enableReverb"] = audioConfig.enableReverb;
         audioNode["playlist"] = audioConfig.playlist;
         audioNode["customJukebox"] = audioConfig.customJukebox;
         node["audio"] = audioNode;
