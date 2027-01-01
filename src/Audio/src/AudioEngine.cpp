@@ -155,7 +155,7 @@ namespace OpenLoco::Audio
         {
             return;
         }
-        auto p = panToPosition(inst.attribs.pan);
+        auto p = std::clamp(panToPosition(inst.attribs.pan), -1.0f, 1.0f);
         alSourcef(inst.sourceId, AL_ROLLOFF_FACTOR, 0.0f);
         alSourcei(inst.sourceId, AL_SOURCE_RELATIVE, AL_TRUE);
         alSource3f(inst.sourceId, AL_POSITION, p, 0.0f, -std::sqrt(1.0f - p * p));
