@@ -16,6 +16,8 @@
 #include "Vehicles/VehicleManager.h"
 #include "Vehicles/VehicleTail.h"
 #include <OpenLoco/Audio/AudioEngine.h>
+#include <algorithm>
+#include <limits>
 
 using namespace OpenLoco::Ui;
 using namespace OpenLoco::Diagnostics;
@@ -120,20 +122,32 @@ namespace OpenLoco::Audio
             }
         }
 
+        if (main != nullptr && main->viewports[0] != nullptr)
+        {
+            return { main, main->viewports[0] };
+        }
+
         return { nullptr, nullptr };
     }
 
-    static AudioAttributes getVehicleAudioAttributes(const Vehicles::VehicleBase& base, const Vehicles::VehicleSound& soundParams, const Ui::Window& owner, const Viewport& viewport)
+    static float getPlaybackOffset(EntityId id)
+    {
+        return static_cast<uint16_t>(enumValue(id) * 40503U) / 65536.0f;
+    }
+
+    static AudioAttributes getVehicleAudioAttributes(const Vehicles::VehicleBase& base, const Vehicles::VehicleSound& soundParams, const Ui::Window& owner, const Viewport& viewport, const bool underground)
     {
         auto vpPos = World::gameToScreen(base.position, WindowManager::getCurrentRotation());
         const auto uiPoint = viewport.viewportToWindow(vpPos) + owner.position();
 
         const auto zoomVolumeModifier = getZoomVolumeModifier(viewport.zoom);
 
-        const auto panX = calculatePan(uiPoint.x, Ui::width());
-        const auto panY = calculatePan(uiPoint.y, Ui::height());
+        constexpr int32_t kCoordMin = std::numeric_limits<coord_t>::min();
+        constexpr int32_t kCoordMax = std::numeric_limits<coord_t>::max();
+        const auto panX = calculatePan(static_cast<coord_t>(std::clamp(uiPoint.x, kCoordMin, kCoordMax)), Ui::width());
+        const auto panY = calculatePan(static_cast<coord_t>(std::clamp(uiPoint.y, kCoordMin, kCoordMax)), Ui::height());
 
-        const auto undergroundModifier = isUnderground(base.position) ? kVolumeModifierUnderground : 0;
+        const auto undergroundModifier = underground ? kVolumeModifierUnderground : 0;
 
         const auto xFalloffModifier = getFalloffModifier(panX);
         const auto yFalloffModifier = getFalloffModifier(panY);
@@ -175,15 +189,14 @@ namespace OpenLoco::Audio
         auto [vpOwner, viewport] = findBestViewportForEntity(base.position, headId);
         if (viewport == nullptr)
         {
-            if (sound.audioHandle != AudioHandle::null)
-            {
-                stopVehicleSound(sound);
-            }
+            setPitch(sound.audioHandle, sound.drivingSoundFrequency);
+            setVolume(sound.audioHandle, kVolumeMin);
             return;
         }
 
         auto sid = makeObjectSoundId(sound.drivingSoundId);
-        auto attribs = getVehicleAudioAttributes(base, sound, *vpOwner, *viewport);
+        const auto underground = isUnderground(base.position);
+        auto attribs = getVehicleAudioAttributes(base, sound, *vpOwner, *viewport, underground);
 
         if (sound.audioHandle == AudioHandle::null)
         {
@@ -193,7 +206,11 @@ namespace OpenLoco::Audio
             {
                 sound.activeSoundId = sound.drivingSoundId;
                 sound.audioHandle = create(*buffer, ChannelId::vehicles, attribs);
-                setReverb(sound.audioHandle, isUnderground(base.position) ? kTunnelReverb : kNoReverb);
+                setReverb(sound.audioHandle, underground ? kTunnelReverb : kNoReverb);
+                if (attribs.loop)
+                {
+                    setPlaybackOffset(sound.audioHandle, getPlaybackOffset(base.id));
+                }
                 Audio::play(sound.audioHandle);
             }
             return;
@@ -205,10 +222,10 @@ namespace OpenLoco::Audio
             return;
         }
 
-        setVolume(sound.audioHandle, attribs.volume);
         setPan(sound.audioHandle, attribs.pan);
         setPitch(sound.audioHandle, attribs.frequency);
-        setReverb(sound.audioHandle, isUnderground(base.position) ? kTunnelReverb : kNoReverb);
+        setReverb(sound.audioHandle, underground ? kTunnelReverb : kNoReverb);
+        setVolume(sound.audioHandle, attribs.volume);
     }
 
     void tickVehicleNoise()
@@ -243,6 +260,7 @@ namespace OpenLoco::Audio
             stopVehicleSound(train.veh2->sound);
             stopVehicleSound(train.tail->sound);
         }
+        stopChannel(ChannelId::vehicles);
     }
 
     void stopVehicleNoise(EntityId head)
