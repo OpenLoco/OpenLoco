@@ -33,12 +33,12 @@ namespace OpenLoco::Audio
         stopped,
     };
 
-    static constexpr uint32_t kMaxReverbSends = 2;
+    static constexpr uint32_t kMaxReverbSlots = 2;
 
     struct Reverb
     {
         ALuint effect{};
-        ALuint slot{};
+        ALuint effectSlot{};
     };
 
     struct AudioInstance
@@ -50,7 +50,7 @@ namespace OpenLoco::Audio
         double position{};
         Clock::time_point lastUpdate{};
         AudioAttributes attribs{};
-        std::array<ReverbId, kMaxReverbSends> reverbs{ ReverbId::null, ReverbId::null };
+        std::array<ReverbId, kMaxReverbSlots> reverbs{ ReverbId::null, ReverbId::null };
         uint16_t generation{};
         ChannelId channel{};
         PlaybackState state = PlaybackState::initial;
@@ -77,7 +77,7 @@ namespace OpenLoco::Audio
     static std::array<int32_t, static_cast<size_t>(ChannelId::count)> _channelVolumes{};
 
     static std::vector<Reverb> _reverbs;
-    static uint32_t _numReverbSends = 0;
+    static uint32_t _numReverbSlots = 0;
     static bool _reverbAvailable = false;
 
     // Conversion helpers
@@ -178,16 +178,16 @@ namespace OpenLoco::Audio
         alSourcei(inst.sourceId, AL_LOOPING, inst.attribs.loop ? AL_TRUE : AL_FALSE);
     }
 
-    static void applyReverb(const AudioInstance& inst, uint32_t send)
+    static void applyReverb(const AudioInstance& inst, uint32_t slot)
     {
-        if (inst.sourceId == 0 || send >= _numReverbSends)
+        if (inst.sourceId == 0 || slot >= _numReverbSlots)
         {
             return;
         }
 
-        const auto index = static_cast<size_t>(inst.reverbs[send]);
-        const auto slot = index < _reverbs.size() ? _reverbs[index].slot : AL_EFFECTSLOT_NULL;
-        alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(slot), static_cast<ALint>(send), AL_FILTER_NULL);
+        const auto index = static_cast<size_t>(inst.reverbs[slot]);
+        const auto effectSlot = index < _reverbs.size() ? _reverbs[index].effectSlot : AL_EFFECTSLOT_NULL;
+        alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(effectSlot), static_cast<ALint>(slot), AL_FILTER_NULL);
     }
 
     static uint32_t acquireSource()
@@ -221,11 +221,11 @@ namespace OpenLoco::Audio
         }
         alSourceStop(inst.sourceId);
         alSourcei(inst.sourceId, AL_BUFFER, 0);
-        for (uint32_t send = 0; send < _numReverbSends; ++send)
+        for (uint32_t slot = 0; slot < _numReverbSlots; ++slot)
         {
-            if (inst.reverbs[send] != ReverbId::null)
+            if (inst.reverbs[slot] != ReverbId::null)
             {
-                alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, static_cast<ALint>(send), AL_FILTER_NULL);
+                alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, static_cast<ALint>(slot), AL_FILTER_NULL);
             }
         }
         _freeSources.push_back(inst.sourceId);
@@ -284,11 +284,11 @@ namespace OpenLoco::Audio
         applyPitch(inst);
         applyPan(inst);
         applyLoop(inst);
-        for (uint32_t send = 0; send < _numReverbSends; ++send)
+        for (uint32_t slot = 0; slot < _numReverbSlots; ++slot)
         {
-            if (inst.reverbs[send] != ReverbId::null)
+            if (inst.reverbs[slot] != ReverbId::null)
             {
-                applyReverb(inst, send);
+                applyReverb(inst, slot);
             }
         }
         alSourcei(inst.sourceId, AL_SAMPLE_OFFSET, static_cast<ALint>(inst.position));
@@ -378,7 +378,7 @@ namespace OpenLoco::Audio
             ALC_HRTF_SOFT, ALC_FALSE,
             ALC_MONO_SOURCES, 1024,
             ALC_STEREO_SOURCES, 32,
-            ALC_MAX_AUXILIARY_SENDS, static_cast<ALCint>(kMaxReverbSends),
+            ALC_MAX_AUXILIARY_SENDS, static_cast<ALCint>(kMaxReverbSlots),
             0
         };
         // clang-format on
@@ -414,11 +414,11 @@ namespace OpenLoco::Audio
 #endif
         if (_reverbAvailable)
         {
-            ALCint numSends = 0;
-            alcGetIntegerv(_alcDevice, ALC_MAX_AUXILIARY_SENDS, 1, &numSends);
-            _numReverbSends = std::min(static_cast<uint32_t>(std::max(numSends, 0)), kMaxReverbSends);
+            ALCint numSlots = 0;
+            alcGetIntegerv(_alcDevice, ALC_MAX_AUXILIARY_SENDS, 1, &numSlots);
+            _numReverbSlots = std::min(static_cast<uint32_t>(std::max(numSlots, 0)), kMaxReverbSlots);
 
-            Logging::info("OpenAL EFX reverb initialized, {} sends per source.", _numReverbSends);
+            Logging::info("OpenAL EFX reverb initialized, {} reverb slots per source.", _numReverbSlots);
         }
 
         ALCint numMono = 0;
@@ -436,11 +436,11 @@ namespace OpenLoco::Audio
     {
         for (auto& reverb : _reverbs)
         {
-            alDeleteAuxiliaryEffectSlots(1, &reverb.slot);
+            alDeleteAuxiliaryEffectSlots(1, &reverb.effectSlot);
             alDeleteEffects(1, &reverb.effect);
         }
         _reverbs.clear();
-        _numReverbSends = 0;
+        _numReverbSlots = 0;
         _reverbAvailable = false;
         if (_alcContext != nullptr)
         {
@@ -814,11 +814,11 @@ namespace OpenLoco::Audio
 
         Reverb reverb{};
         alGenEffects(1, &reverb.effect);
-        alGenAuxiliaryEffectSlots(1, &reverb.slot);
-        if (reverb.effect == 0 || reverb.slot == 0)
+        alGenAuxiliaryEffectSlots(1, &reverb.effectSlot);
+        if (reverb.effect == 0 || reverb.effectSlot == 0)
         {
             Logging::error("Failed to create OpenAL reverb");
-            alDeleteAuxiliaryEffectSlots(1, &reverb.slot);
+            alDeleteAuxiliaryEffectSlots(1, &reverb.effectSlot);
             alDeleteEffects(1, &reverb.effect);
             return ReverbId::null;
         }
@@ -834,21 +834,21 @@ namespace OpenLoco::Audio
         alEffectf(reverb.effect, AL_REVERB_REFLECTIONS_DELAY, params.reflectionsDelay);
         alEffectf(reverb.effect, AL_REVERB_LATE_REVERB_GAIN, params.lateReverbGain);
         alEffectf(reverb.effect, AL_REVERB_LATE_REVERB_DELAY, params.lateReverbDelay);
-        alAuxiliaryEffectSloti(reverb.slot, AL_EFFECTSLOT_EFFECT, static_cast<ALint>(reverb.effect));
+        alAuxiliaryEffectSloti(reverb.effectSlot, AL_EFFECTSLOT_EFFECT, static_cast<ALint>(reverb.effect));
 
         _reverbs.push_back(reverb);
         return static_cast<ReverbId>(_reverbs.size() - 1);
     }
 
-    void setReverb(AudioHandle handle, uint32_t send, ReverbId reverb)
+    void setReverb(AudioHandle handle, uint32_t slot, ReverbId reverb)
     {
         auto* inst = getInstance(handle);
-        if (inst == nullptr || send >= kMaxReverbSends || inst->reverbs[send] == reverb)
+        if (inst == nullptr || slot >= kMaxReverbSlots || inst->reverbs[slot] == reverb)
         {
             return;
         }
-        inst->reverbs[send] = reverb;
-        applyReverb(*inst, send);
+        inst->reverbs[slot] = reverb;
+        applyReverb(*inst, slot);
     }
 
     // Global control
