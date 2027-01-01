@@ -33,6 +33,14 @@ namespace OpenLoco::Audio
         stopped,
     };
 
+    static constexpr uint32_t kMaxReverbSends = 2;
+
+    struct Reverb
+    {
+        ALuint effect{};
+        ALuint slot{};
+    };
+
     struct AudioInstance
     {
         uint32_t sourceId{};
@@ -42,7 +50,7 @@ namespace OpenLoco::Audio
         double position{};
         Clock::time_point lastUpdate{};
         AudioAttributes attribs{};
-        ReverbParams reverb{ .gain = 0.0f };
+        std::array<ReverbId, kMaxReverbSends> reverbs{ ReverbId::null, ReverbId::null };
         uint16_t generation{};
         ChannelId channel{};
         PlaybackState state = PlaybackState::initial;
@@ -68,8 +76,8 @@ namespace OpenLoco::Audio
     static uint16_t _nextGeneration = 0;
     static std::array<int32_t, static_cast<size_t>(ChannelId::count)> _channelVolumes{};
 
-    static ALuint _reverbEffect = 0;
-    static ALuint _reverbSlot = 0;
+    static std::vector<Reverb> _reverbs;
+    static uint32_t _numReverbSends = 0;
     static bool _reverbAvailable = false;
 
     // Conversion helpers
@@ -170,33 +178,16 @@ namespace OpenLoco::Audio
         alSourcei(inst.sourceId, AL_LOOPING, inst.attribs.loop ? AL_TRUE : AL_FALSE);
     }
 
-    static void applyReverb(const AudioInstance& inst)
+    static void applyReverb(const AudioInstance& inst, uint32_t send)
     {
-        if (!_reverbAvailable || inst.sourceId == 0)
+        if (inst.sourceId == 0 || send >= _numReverbSends)
         {
             return;
         }
 
-        const auto& params = inst.reverb;
-        if (params.gain > 0.0f)
-        {
-            alEffectf(_reverbEffect, AL_REVERB_DENSITY, params.density);
-            alEffectf(_reverbEffect, AL_REVERB_DIFFUSION, params.diffusion);
-            alEffectf(_reverbEffect, AL_REVERB_GAIN, params.gain);
-            alEffectf(_reverbEffect, AL_REVERB_GAINHF, params.gainHF);
-            alEffectf(_reverbEffect, AL_REVERB_DECAY_TIME, params.decayTime);
-            alEffectf(_reverbEffect, AL_REVERB_DECAY_HFRATIO, params.decayHFRatio);
-            alEffectf(_reverbEffect, AL_REVERB_REFLECTIONS_GAIN, params.reflectionsGain);
-            alEffectf(_reverbEffect, AL_REVERB_REFLECTIONS_DELAY, params.reflectionsDelay);
-            alEffectf(_reverbEffect, AL_REVERB_LATE_REVERB_GAIN, params.lateReverbGain);
-            alEffectf(_reverbEffect, AL_REVERB_LATE_REVERB_DELAY, params.lateReverbDelay);
-            alAuxiliaryEffectSloti(_reverbSlot, AL_EFFECTSLOT_EFFECT, static_cast<ALint>(_reverbEffect));
-            alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(_reverbSlot), 0, AL_FILTER_NULL);
-        }
-        else
-        {
-            alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
-        }
+        const auto index = static_cast<size_t>(inst.reverbs[send]);
+        const auto slot = index < _reverbs.size() ? _reverbs[index].slot : AL_EFFECTSLOT_NULL;
+        alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(slot), static_cast<ALint>(send), AL_FILTER_NULL);
     }
 
     static uint32_t acquireSource()
@@ -230,9 +221,12 @@ namespace OpenLoco::Audio
         }
         alSourceStop(inst.sourceId);
         alSourcei(inst.sourceId, AL_BUFFER, 0);
-        if (_reverbAvailable)
+        for (uint32_t send = 0; send < _numReverbSends; ++send)
         {
-            alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
+            if (inst.reverbs[send] != ReverbId::null)
+            {
+                alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, static_cast<ALint>(send), AL_FILTER_NULL);
+            }
         }
         _freeSources.push_back(inst.sourceId);
         inst.sourceId = 0;
@@ -290,7 +284,13 @@ namespace OpenLoco::Audio
         applyPitch(inst);
         applyPan(inst);
         applyLoop(inst);
-        applyReverb(inst);
+        for (uint32_t send = 0; send < _numReverbSends; ++send)
+        {
+            if (inst.reverbs[send] != ReverbId::null)
+            {
+                applyReverb(inst, send);
+            }
+        }
         alSourcei(inst.sourceId, AL_SAMPLE_OFFSET, static_cast<ALint>(inst.position));
         alSourcePlay(inst.sourceId);
     }
@@ -378,6 +378,7 @@ namespace OpenLoco::Audio
             ALC_HRTF_SOFT, ALC_FALSE,
             ALC_MONO_SOURCES, 1024,
             ALC_STEREO_SOURCES, 32,
+            ALC_MAX_AUXILIARY_SENDS, static_cast<ALCint>(kMaxReverbSends),
             0
         };
         // clang-format on
@@ -413,13 +414,11 @@ namespace OpenLoco::Audio
 #endif
         if (_reverbAvailable)
         {
-            alGenEffects(1, &_reverbEffect);
-            alEffecti(_reverbEffect, AL_EFFECT_TYPE, AL_EFFECT_REVERB);
+            ALCint numSends = 0;
+            alcGetIntegerv(_alcDevice, ALC_MAX_AUXILIARY_SENDS, 1, &numSends);
+            _numReverbSends = std::min(static_cast<uint32_t>(std::max(numSends, 0)), kMaxReverbSends);
 
-            alGenAuxiliaryEffectSlots(1, &_reverbSlot);
-            alAuxiliaryEffectSloti(_reverbSlot, AL_EFFECTSLOT_EFFECT, static_cast<ALint>(_reverbEffect));
-
-            Logging::info("OpenAL EFX reverb initialized.");
+            Logging::info("OpenAL EFX reverb initialized, {} sends per source.", _numReverbSends);
         }
 
         ALCint numMono = 0;
@@ -435,14 +434,14 @@ namespace OpenLoco::Audio
 
     void closeDevice()
     {
-        if (_reverbAvailable)
+        for (auto& reverb : _reverbs)
         {
-            alDeleteAuxiliaryEffectSlots(1, &_reverbSlot);
-            alDeleteEffects(1, &_reverbEffect);
-            _reverbSlot = 0;
-            _reverbEffect = 0;
-            _reverbAvailable = false;
+            alDeleteAuxiliaryEffectSlots(1, &reverb.slot);
+            alDeleteEffects(1, &reverb.effect);
         }
+        _reverbs.clear();
+        _numReverbSends = 0;
+        _reverbAvailable = false;
         if (_alcContext != nullptr)
         {
             alcMakeContextCurrent(nullptr);
@@ -806,15 +805,50 @@ namespace OpenLoco::Audio
 
     // Effects
 
-    void setReverb(AudioHandle handle, const ReverbParams& params)
+    ReverbId createReverb(const ReverbParams& params)
+    {
+        if (!_reverbAvailable)
+        {
+            return ReverbId::null;
+        }
+
+        Reverb reverb{};
+        alGenEffects(1, &reverb.effect);
+        alGenAuxiliaryEffectSlots(1, &reverb.slot);
+        if (reverb.effect == 0 || reverb.slot == 0)
+        {
+            Logging::error("Failed to create OpenAL reverb");
+            alDeleteAuxiliaryEffectSlots(1, &reverb.slot);
+            alDeleteEffects(1, &reverb.effect);
+            return ReverbId::null;
+        }
+
+        alEffecti(reverb.effect, AL_EFFECT_TYPE, AL_EFFECT_REVERB);
+        alEffectf(reverb.effect, AL_REVERB_DENSITY, params.density);
+        alEffectf(reverb.effect, AL_REVERB_DIFFUSION, params.diffusion);
+        alEffectf(reverb.effect, AL_REVERB_GAIN, params.gain);
+        alEffectf(reverb.effect, AL_REVERB_GAINHF, params.gainHF);
+        alEffectf(reverb.effect, AL_REVERB_DECAY_TIME, params.decayTime);
+        alEffectf(reverb.effect, AL_REVERB_DECAY_HFRATIO, params.decayHFRatio);
+        alEffectf(reverb.effect, AL_REVERB_REFLECTIONS_GAIN, params.reflectionsGain);
+        alEffectf(reverb.effect, AL_REVERB_REFLECTIONS_DELAY, params.reflectionsDelay);
+        alEffectf(reverb.effect, AL_REVERB_LATE_REVERB_GAIN, params.lateReverbGain);
+        alEffectf(reverb.effect, AL_REVERB_LATE_REVERB_DELAY, params.lateReverbDelay);
+        alAuxiliaryEffectSloti(reverb.slot, AL_EFFECTSLOT_EFFECT, static_cast<ALint>(reverb.effect));
+
+        _reverbs.push_back(reverb);
+        return static_cast<ReverbId>(_reverbs.size() - 1);
+    }
+
+    void setReverb(AudioHandle handle, uint32_t send, ReverbId reverb)
     {
         auto* inst = getInstance(handle);
-        if (inst == nullptr)
+        if (inst == nullptr || send >= kMaxReverbSends || inst->reverbs[send] == reverb)
         {
             return;
         }
-        inst->reverb = params;
-        applyReverb(*inst);
+        inst->reverbs[send] = reverb;
+        applyReverb(*inst, send);
     }
 
     // Global control

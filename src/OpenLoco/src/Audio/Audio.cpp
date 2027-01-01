@@ -216,6 +216,7 @@ namespace OpenLoco::Audio
         const auto& cfg = Config::get();
         openDevice(cfg.audio.device);
         initialize();
+        initialiseVehicleReverb();
 
         setChannelVolume(ChannelId::master, percentToDb(cfg.audio.masterVolume));
         setChannelVolume(ChannelId::music, percentToDb(cfg.audio.musicVolume));

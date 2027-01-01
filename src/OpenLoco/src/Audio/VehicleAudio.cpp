@@ -61,9 +61,14 @@ namespace OpenLoco::Audio
         .lateReverbDelay = 0.025f,
     };
 
-    static constexpr ReverbParams kNoReverb = {
-        .gain = 0.0f,
-    };
+    static constexpr uint32_t kTunnelReverbSend = 0;
+
+    static ReverbId _tunnelReverb = ReverbId::null;
+
+    void initialiseVehicleReverb()
+    {
+        _tunnelReverb = createReverb(kTunnelReverb);
+    }
 
     static int32_t getFalloffVolume(int32_t pan)
     {
@@ -201,7 +206,7 @@ namespace OpenLoco::Audio
             {
                 sound.activeSoundId = sound.drivingSoundId;
                 sound.audioHandle = create(*buffer, ChannelId::vehicles, attribs);
-                setReverb(sound.audioHandle, underground ? kTunnelReverb : kNoReverb);
+                setReverb(sound.audioHandle, kTunnelReverbSend, underground ? _tunnelReverb : ReverbId::null);
                 if (attribs.loop)
                 {
                     setPlaybackOffset(sound.audioHandle, getPlaybackOffset(base.id));
@@ -219,7 +224,7 @@ namespace OpenLoco::Audio
 
         setPan(sound.audioHandle, attribs.pan);
         setPitch(sound.audioHandle, attribs.frequency);
-        setReverb(sound.audioHandle, underground ? kTunnelReverb : kNoReverb);
+        setReverb(sound.audioHandle, kTunnelReverbSend, underground ? _tunnelReverb : ReverbId::null);
         setVolume(sound.audioHandle, attribs.volume);
     }
 

@@ -54,7 +54,8 @@ namespace OpenLoco::Audio
     void stopChannel(ChannelId channel);
 
     // Effects
-    void setReverb(AudioHandle handle, const ReverbParams& params);
+    ReverbId createReverb(const ReverbParams& params);
+    void setReverb(AudioHandle handle, uint32_t send, ReverbId reverb);
 
     void updateInstances();
 

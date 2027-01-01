@@ -13,4 +13,9 @@ namespace OpenLoco::Audio
     {
         null = ~0u
     };
+
+    enum class ReverbId : uint32_t
+    {
+        null = ~0u
+    };
 }
