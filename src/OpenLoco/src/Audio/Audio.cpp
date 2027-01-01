@@ -334,7 +334,7 @@ namespace OpenLoco::Audio
 
     void pauseSound()
     {
-        stopVehicleNoise();
+        pauseVehicleNoise();
         stopAmbientNoise();
         if (!SceneManager::isTitleMode())
         {
@@ -344,6 +344,7 @@ namespace OpenLoco::Audio
 
     void unpauseSound()
     {
+        unpauseVehicleNoise();
         unpauseMusic();
     }
 

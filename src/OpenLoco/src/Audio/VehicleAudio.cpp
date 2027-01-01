@@ -269,4 +269,24 @@ namespace OpenLoco::Audio
         stopVehicleSound(train.veh2->sound);
         stopVehicleSound(train.tail->sound);
     }
+
+    void pauseVehicleNoise()
+    {
+        for (auto* v : VehicleManager::VehicleList())
+        {
+            Vehicles::Vehicle train(*v);
+            pause(train.veh2->sound.audioHandle);
+            pause(train.tail->sound.audioHandle);
+        }
+    }
+
+    void unpauseVehicleNoise()
+    {
+        for (auto* v : VehicleManager::VehicleList())
+        {
+            Vehicles::Vehicle train(*v);
+            unpause(train.veh2->sound.audioHandle);
+            unpause(train.tail->sound.audioHandle);
+        }
+    }
 }
