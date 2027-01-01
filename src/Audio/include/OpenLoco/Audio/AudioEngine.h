@@ -54,7 +54,7 @@ namespace OpenLoco::Audio
     // Effects
     void setReverb(AudioHandle handle, const ReverbParams& params);
 
-    void reclaimFinishedInstances();
+    void updateInstances();
 
     // Global control
     void stopAll();

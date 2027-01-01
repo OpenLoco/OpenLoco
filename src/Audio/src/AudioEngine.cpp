@@ -11,6 +11,7 @@
 #include <OpenLoco/Diagnostics/Logging.h>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <memory>
@@ -22,28 +23,48 @@ namespace OpenLoco::Audio
 {
     using namespace Diagnostics;
 
+    using Clock = std::chrono::steady_clock;
+
+    enum class PlaybackState : uint8_t
+    {
+        initial,
+        playing,
+        paused,
+        stopped,
+    };
+
     struct AudioInstance
     {
         uint32_t sourceId{};
-        ChannelId channel{};
+        BufferId buffer = BufferId::null;
+        uint32_t frameCount{};
+        uint32_t sampleRate{};
+        double position{};
+        Clock::time_point lastUpdate{};
         AudioAttributes attribs{};
+        ReverbParams reverb{ .gain = 0.0f };
         uint16_t generation{};
+        ChannelId channel{};
+        PlaybackState state = PlaybackState::initial;
         bool active = false;
     };
 
     static constexpr uint32_t kHandleIndexBits = 16;
     static constexpr uint32_t kHandleIndexMask = (1U << kHandleIndexBits) - 1;
+    static constexpr int32_t kInaudibleVolume = -80'00;
 
     static ALCdevice* _alcDevice = nullptr;
     static ALCcontext* _alcContext = nullptr;
     static std::vector<uint32_t> _alSources;
+    static std::vector<uint32_t> _freeSources;
     static std::vector<uint32_t> _alBuffers;
-    static std::size_t _maxInstances = 0;
+    static std::size_t _maxSources = 0;
 
     static bool _isInitialised = false;
     static bool _isPaused = false;
 
     static std::vector<AudioInstance> _instances;
+    static std::vector<uint32_t> _freeInstances;
     static uint16_t _nextGeneration = 0;
     static std::array<int32_t, static_cast<size_t>(ChannelId::count)> _channelVolumes{};
 
@@ -61,7 +82,7 @@ namespace OpenLoco::Audio
 
     static float freqToPitch(int32_t freq)
     {
-        return freq / 22000.0f;
+        return std::abs(freq) < 100 ? 1.0f : freq / 22000.0f;
     }
 
     static float panToPosition(int32_t pan)
@@ -98,36 +119,247 @@ namespace OpenLoco::Audio
         return &inst;
     }
 
-    static float computeEffectiveGain(int32_t handleVolume, ChannelId channel)
+    static int32_t computeEffectiveVolume(const AudioInstance& inst)
     {
         auto masterVol = _channelVolumes[static_cast<size_t>(ChannelId::master)];
-        auto channelVol = _channelVolumes[static_cast<size_t>(channel)];
-        return volumeToGain(handleVolume + masterVol + channelVol);
+        auto channelVol = _channelVolumes[static_cast<size_t>(inst.channel)];
+        return inst.attribs.volume + masterVol + channelVol;
     }
 
-    static void applyVolume(AudioInstance& inst)
+    static bool isAudible(const AudioInstance& inst)
     {
-        alSourcef(inst.sourceId, AL_GAIN, computeEffectiveGain(inst.attribs.volume, inst.channel));
+        return computeEffectiveVolume(inst) > kInaudibleVolume;
     }
 
-    static void applyPitch(AudioInstance& inst)
+    static void applyVolume(const AudioInstance& inst)
     {
-        if (std::abs(inst.attribs.frequency) < 100)
+        if (inst.sourceId == 0)
         {
-            alSourcef(inst.sourceId, AL_PITCH, 1.0f);
+            return;
+        }
+        alSourcef(inst.sourceId, AL_GAIN, volumeToGain(computeEffectiveVolume(inst)));
+    }
+
+    static void applyPitch(const AudioInstance& inst)
+    {
+        if (inst.sourceId == 0)
+        {
+            return;
+        }
+        alSourcef(inst.sourceId, AL_PITCH, freqToPitch(inst.attribs.frequency));
+    }
+
+    static void applyPan(const AudioInstance& inst)
+    {
+        if (inst.sourceId == 0)
+        {
+            return;
+        }
+        auto p = panToPosition(inst.attribs.pan);
+        alSourcef(inst.sourceId, AL_ROLLOFF_FACTOR, 0.0f);
+        alSourcei(inst.sourceId, AL_SOURCE_RELATIVE, AL_TRUE);
+        alSource3f(inst.sourceId, AL_POSITION, p, 0.0f, -std::sqrt(1.0f - p * p));
+    }
+
+    static void applyLoop(const AudioInstance& inst)
+    {
+        if (inst.sourceId == 0)
+        {
+            return;
+        }
+        alSourcei(inst.sourceId, AL_LOOPING, inst.attribs.loop ? AL_TRUE : AL_FALSE);
+    }
+
+    static void applyReverb(const AudioInstance& inst)
+    {
+        if (!_reverbAvailable || inst.sourceId == 0)
+        {
+            return;
+        }
+
+        const auto& params = inst.reverb;
+        if (params.gain > 0.0f)
+        {
+            alEffectf(_reverbEffect, AL_REVERB_DENSITY, params.density);
+            alEffectf(_reverbEffect, AL_REVERB_DIFFUSION, params.diffusion);
+            alEffectf(_reverbEffect, AL_REVERB_GAIN, params.gain);
+            alEffectf(_reverbEffect, AL_REVERB_GAINHF, params.gainHF);
+            alEffectf(_reverbEffect, AL_REVERB_DECAY_TIME, params.decayTime);
+            alEffectf(_reverbEffect, AL_REVERB_DECAY_HFRATIO, params.decayHFRatio);
+            alEffectf(_reverbEffect, AL_REVERB_REFLECTIONS_GAIN, params.reflectionsGain);
+            alEffectf(_reverbEffect, AL_REVERB_REFLECTIONS_DELAY, params.reflectionsDelay);
+            alEffectf(_reverbEffect, AL_REVERB_LATE_REVERB_GAIN, params.lateReverbGain);
+            alEffectf(_reverbEffect, AL_REVERB_LATE_REVERB_DELAY, params.lateReverbDelay);
+            alAuxiliaryEffectSloti(_reverbSlot, AL_EFFECTSLOT_EFFECT, static_cast<ALint>(_reverbEffect));
+            alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(_reverbSlot), 0, AL_FILTER_NULL);
         }
         else
         {
-            alSourcef(inst.sourceId, AL_PITCH, freqToPitch(inst.attribs.frequency));
+            alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
         }
     }
 
-    static void applyPan(uint32_t sourceId, int32_t pan)
+    static uint32_t acquireSource()
     {
-        auto p = panToPosition(pan);
-        alSourcef(sourceId, AL_ROLLOFF_FACTOR, 0.0f);
-        alSourcei(sourceId, AL_SOURCE_RELATIVE, AL_TRUE);
-        alSource3f(sourceId, AL_POSITION, p, 0.0f, -std::sqrt(1.0f - p * p));
+        if (!_freeSources.empty())
+        {
+            const auto sourceId = _freeSources.back();
+            _freeSources.pop_back();
+            return sourceId;
+        }
+
+        if (_alSources.size() >= _maxSources)
+        {
+            return 0;
+        }
+
+        uint32_t sourceId = 0;
+        alGenSources(1, &sourceId);
+        if (sourceId != 0)
+        {
+            _alSources.push_back(sourceId);
+        }
+        return sourceId;
+    }
+
+    static void releaseSource(AudioInstance& inst)
+    {
+        if (inst.sourceId == 0)
+        {
+            return;
+        }
+        alSourceStop(inst.sourceId);
+        alSourcei(inst.sourceId, AL_BUFFER, 0);
+        if (_reverbAvailable)
+        {
+            alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
+        }
+        _freeSources.push_back(inst.sourceId);
+        inst.sourceId = 0;
+    }
+
+    static void releaseInstance(AudioInstance& inst)
+    {
+        releaseSource(inst);
+        inst.active = false;
+        _freeInstances.push_back(static_cast<uint32_t>(&inst - _instances.data()));
+    }
+
+    static void advancePosition(AudioInstance& inst)
+    {
+        if (inst.sourceId != 0 || inst.state != PlaybackState::playing)
+        {
+            return;
+        }
+
+        const auto now = Clock::now();
+        const std::chrono::duration<double> elapsed = now - inst.lastUpdate;
+        inst.lastUpdate = now;
+        inst.position += elapsed.count() * inst.sampleRate * freqToPitch(inst.attribs.frequency);
+
+        if (inst.position < inst.frameCount)
+        {
+            return;
+        }
+        if (inst.attribs.loop && inst.frameCount > 0)
+        {
+            inst.position = std::fmod(inst.position, static_cast<double>(inst.frameCount));
+        }
+        else
+        {
+            inst.state = PlaybackState::stopped;
+        }
+    }
+
+    static void attachSource(AudioInstance& inst)
+    {
+        advancePosition(inst);
+        if (inst.sourceId != 0 || inst.state != PlaybackState::playing)
+        {
+            return;
+        }
+
+        inst.sourceId = acquireSource();
+        if (inst.sourceId == 0)
+        {
+            return;
+        }
+
+        alSourcei(inst.sourceId, AL_BUFFER, static_cast<ALint>(inst.buffer));
+        applyVolume(inst);
+        applyPitch(inst);
+        applyPan(inst);
+        applyLoop(inst);
+        applyReverb(inst);
+        alSourcei(inst.sourceId, AL_SAMPLE_OFFSET, static_cast<ALint>(inst.position));
+        alSourcePlay(inst.sourceId);
+    }
+
+    static void detachSource(AudioInstance& inst)
+    {
+        if (inst.sourceId == 0)
+        {
+            return;
+        }
+
+        ALint sourceState = 0;
+        alGetSourcei(inst.sourceId, AL_SOURCE_STATE, &sourceState);
+        if (sourceState == AL_STOPPED)
+        {
+            inst.state = PlaybackState::stopped;
+        }
+        else
+        {
+            ALint offset = 0;
+            alGetSourcei(inst.sourceId, AL_SAMPLE_OFFSET, &offset);
+            inst.position = offset;
+            inst.lastUpdate = Clock::now();
+        }
+        releaseSource(inst);
+    }
+
+    static void updateSource(AudioInstance& inst)
+    {
+        if (!isAudible(inst))
+        {
+            detachSource(inst);
+        }
+        else if (inst.sourceId == 0)
+        {
+            attachSource(inst);
+        }
+        else
+        {
+            applyVolume(inst);
+        }
+    }
+
+    static void startInstance(AudioInstance& inst)
+    {
+        inst.state = PlaybackState::playing;
+        inst.lastUpdate = Clock::now();
+        if (inst.sourceId != 0)
+        {
+            alSourcePlay(inst.sourceId);
+        }
+        else if (isAudible(inst))
+        {
+            attachSource(inst);
+        }
+    }
+
+    static void pauseInstance(AudioInstance& inst)
+    {
+        advancePosition(inst);
+        if (inst.state != PlaybackState::playing)
+        {
+            return;
+        }
+        inst.state = PlaybackState::paused;
+        if (inst.sourceId != 0)
+        {
+            alSourcePause(inst.sourceId);
+        }
     }
 
     bool openDevice(const std::string& name)
@@ -194,9 +426,9 @@ namespace OpenLoco::Audio
         ALCint numStereo = 0;
         alcGetIntegerv(_alcDevice, ALC_MONO_SOURCES, 1, &numMono);
         alcGetIntegerv(_alcDevice, ALC_STEREO_SOURCES, 1, &numStereo);
-        _maxInstances = std::min<std::size_t>(static_cast<std::size_t>(numMono + numStereo), kHandleIndexMask);
+        _maxSources = static_cast<std::size_t>(numMono + numStereo);
 
-        Logging::info("OpenAL supports {} mono sources and {} stereo sources, total {} sources.", numMono, numStereo, _maxInstances);
+        Logging::info("OpenAL supports {} mono sources and {} stereo sources, total {} sources.", numMono, numStereo, _maxSources);
 
         return true;
     }
@@ -241,6 +473,7 @@ namespace OpenLoco::Audio
     {
         _channelVolumes.fill(0);
         _instances.clear();
+        _freeInstances.clear();
         _isPaused = false;
         _isInitialised = true;
     }
@@ -253,9 +486,11 @@ namespace OpenLoco::Audio
             alSourcei(sourceId, AL_BUFFER, 0);
         }
         _instances.clear();
+        _freeInstances.clear();
 
         alDeleteSources(static_cast<ALsizei>(_alSources.size()), _alSources.data());
         _alSources.clear();
+        _freeSources.clear();
         alDeleteBuffers(static_cast<ALsizei>(_alBuffers.size()), _alBuffers.data());
         _alBuffers.clear();
         closeDevice();
@@ -285,6 +520,14 @@ namespace OpenLoco::Audio
 
     void unloadBuffer(BufferId buffer)
     {
+        for (auto& inst : _instances)
+        {
+            if (inst.active && inst.buffer == buffer)
+            {
+                releaseInstance(inst);
+            }
+        }
+
         auto id = static_cast<uint32_t>(buffer);
         alDeleteBuffers(1, &id);
         _alBuffers.erase(std::remove(_alBuffers.begin(), _alBuffers.end(), id), _alBuffers.end());
@@ -292,7 +535,7 @@ namespace OpenLoco::Audio
 
     // Handle management
 
-    void reclaimFinishedInstances()
+    void updateInstances()
     {
         for (auto& inst : _instances)
         {
@@ -300,92 +543,84 @@ namespace OpenLoco::Audio
             {
                 continue;
             }
-            int32_t state = 0;
-            alGetSourcei(inst.sourceId, AL_SOURCE_STATE, &state);
-            if (state == AL_STOPPED || state == AL_INITIAL)
+
+            if (inst.sourceId == 0)
             {
-                alSourcei(inst.sourceId, AL_BUFFER, 0);
-                if (_reverbAvailable)
+                if (isAudible(inst))
                 {
-                    alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
+                    attachSource(inst);
                 }
-                inst.active = false;
+                else if (!inst.attribs.loop)
+                {
+                    advancePosition(inst);
+                }
+
+                if (inst.state == PlaybackState::initial || inst.state == PlaybackState::stopped)
+                {
+                    releaseInstance(inst);
+                }
+                continue;
+            }
+
+            ALint sourceState = 0;
+            alGetSourcei(inst.sourceId, AL_SOURCE_STATE, &sourceState);
+            if (sourceState == AL_STOPPED || sourceState == AL_INITIAL)
+            {
+                releaseInstance(inst);
             }
         }
     }
 
     AudioHandle create(BufferId buffer, ChannelId channel, const AudioAttributes& attribs)
     {
-        uint32_t idx = static_cast<uint32_t>(_instances.size());
-        for (uint32_t i = 0; i < _instances.size(); ++i)
+        uint32_t idx = 0;
+        if (!_freeInstances.empty())
         {
-            if (!_instances[i].active)
-            {
-                idx = i;
-                break;
-            }
-        }
-
-        uint32_t sourceId = 0;
-        if (idx < _instances.size())
-        {
-            // Re-use an existing source for this instance.
-            sourceId = _instances[idx].sourceId;
+            idx = _freeInstances.back();
+            _freeInstances.pop_back();
         }
         else
         {
-            // Create a new source for this instance.
-            if (_instances.size() >= _maxInstances)
+            if (_instances.size() >= kHandleIndexMask)
             {
-                Logging::verbose("Maximum number of audio sources reached, cannot create new audio instance.");
+                Logging::verbose("Maximum number of audio instances reached, cannot create new audio instance.");
                 return AudioHandle::null;
             }
-
-            alGenSources(1, &sourceId);
-            _alSources.push_back(sourceId);
+            idx = static_cast<uint32_t>(_instances.size());
+            _instances.emplace_back();
         }
 
-        // Bind the buffer to the source.
-        alSourcei(sourceId, AL_BUFFER, static_cast<ALint>(buffer));
+        const auto bufferId = static_cast<uint32_t>(buffer);
+        ALint size = 0;
+        ALint bits = 0;
+        ALint channels = 0;
+        ALint sampleRate = 0;
+        alGetBufferi(bufferId, AL_SIZE, &size);
+        alGetBufferi(bufferId, AL_BITS, &bits);
+        alGetBufferi(bufferId, AL_CHANNELS, &channels);
+        alGetBufferi(bufferId, AL_FREQUENCY, &sampleRate);
+        const auto frameSize = channels * bits / 8;
 
         AudioInstance inst{};
-        inst.sourceId = sourceId;
-        inst.channel = channel;
+        inst.buffer = buffer;
+        inst.frameCount = frameSize > 0 ? static_cast<uint32_t>(size / frameSize) : 0;
+        inst.sampleRate = static_cast<uint32_t>(sampleRate);
         inst.attribs = attribs;
         inst.generation = _nextGeneration++;
+        inst.channel = channel;
         inst.active = true;
+        _instances[idx] = inst;
 
-        if (idx == _instances.size())
-        {
-            _instances.push_back(inst);
-        }
-        else
-        {
-            _instances[idx] = inst;
-        }
-
-        applyVolume(_instances[idx]);
-        applyPitch(_instances[idx]);
-        applyPan(sourceId, attribs.pan);
-        alSourcei(sourceId, AL_LOOPING, attribs.loop ? AL_TRUE : AL_FALSE);
-
-        return makeHandle(idx, _instances[idx].generation);
+        return makeHandle(idx, inst.generation);
     }
 
     void destroy(AudioHandle handle)
     {
         auto* inst = getInstance(handle);
-        if (inst == nullptr)
+        if (inst != nullptr)
         {
-            return;
+            releaseInstance(*inst);
         }
-        alSourceStop(inst->sourceId);
-        alSourcei(inst->sourceId, AL_BUFFER, 0);
-        if (_reverbAvailable)
-        {
-            alSource3i(inst->sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
-        }
-        inst->active = false;
     }
 
     // Playback control
@@ -393,16 +628,26 @@ namespace OpenLoco::Audio
     void play(AudioHandle handle)
     {
         auto* inst = getInstance(handle);
-        if (inst != nullptr)
+        if (inst == nullptr)
         {
-            alSourcePlay(inst->sourceId);
+            return;
         }
+        if (inst->state == PlaybackState::playing || inst->state == PlaybackState::stopped)
+        {
+            inst->position = 0.0;
+        }
+        startInstance(*inst);
     }
 
     void stop(AudioHandle handle)
     {
         auto* inst = getInstance(handle);
-        if (inst != nullptr)
+        if (inst == nullptr)
+        {
+            return;
+        }
+        inst->state = PlaybackState::stopped;
+        if (inst->sourceId != 0)
         {
             alSourceStop(inst->sourceId);
         }
@@ -413,16 +658,16 @@ namespace OpenLoco::Audio
         auto* inst = getInstance(handle);
         if (inst != nullptr)
         {
-            alSourcePause(inst->sourceId);
+            pauseInstance(*inst);
         }
     }
 
     void unpause(AudioHandle handle)
     {
         auto* inst = getInstance(handle);
-        if (inst != nullptr)
+        if (inst != nullptr && inst->state == PlaybackState::paused)
         {
-            alSourcePlay(inst->sourceId);
+            startInstance(*inst);
         }
     }
 
@@ -433,9 +678,14 @@ namespace OpenLoco::Audio
         {
             return false;
         }
-        int32_t state = 0;
-        alGetSourcei(inst->sourceId, AL_SOURCE_STATE, &state);
-        return state == AL_PLAYING;
+        if (inst->sourceId == 0)
+        {
+            advancePosition(*inst);
+            return inst->state == PlaybackState::playing;
+        }
+        ALint sourceState = 0;
+        alGetSourcei(inst->sourceId, AL_SOURCE_STATE, &sourceState);
+        return sourceState == AL_PLAYING;
     }
 
     bool isPaused(AudioHandle handle)
@@ -445,9 +695,13 @@ namespace OpenLoco::Audio
         {
             return false;
         }
-        int32_t state = 0;
-        alGetSourcei(inst->sourceId, AL_SOURCE_STATE, &state);
-        return state == AL_PAUSED;
+        if (inst->sourceId == 0)
+        {
+            return inst->state == PlaybackState::paused;
+        }
+        ALint sourceState = 0;
+        alGetSourcei(inst->sourceId, AL_SOURCE_STATE, &sourceState);
+        return sourceState == AL_PAUSED;
     }
 
     // Attribute control
@@ -460,7 +714,7 @@ namespace OpenLoco::Audio
             return;
         }
         inst->attribs.volume = volume;
-        applyVolume(*inst);
+        updateSource(*inst);
     }
 
     void setPan(AudioHandle handle, int32_t pan)
@@ -471,7 +725,7 @@ namespace OpenLoco::Audio
             return;
         }
         inst->attribs.pan = pan;
-        applyPan(inst->sourceId, pan);
+        applyPan(*inst);
     }
 
     void setPitch(AudioHandle handle, int32_t frequency)
@@ -480,6 +734,10 @@ namespace OpenLoco::Audio
         if (inst == nullptr)
         {
             return;
+        }
+        if (inst->attribs.frequency != frequency)
+        {
+            advancePosition(*inst);
         }
         inst->attribs.frequency = frequency;
         applyPitch(*inst);
@@ -492,11 +750,12 @@ namespace OpenLoco::Audio
         {
             return;
         }
+        advancePosition(*inst);
         inst->attribs = attribs;
-        applyVolume(*inst);
+        updateSource(*inst);
         applyPitch(*inst);
-        applyPan(inst->sourceId, attribs.pan);
-        alSourcei(inst->sourceId, AL_LOOPING, attribs.loop ? AL_TRUE : AL_FALSE);
+        applyPan(*inst);
+        applyLoop(*inst);
     }
 
     // Channel volume control
@@ -509,7 +768,7 @@ namespace OpenLoco::Audio
         {
             if (inst.active && (channel == ChannelId::master || inst.channel == channel))
             {
-                applyVolume(inst);
+                updateSource(inst);
             }
         }
     }
@@ -523,36 +782,13 @@ namespace OpenLoco::Audio
 
     void setReverb(AudioHandle handle, const ReverbParams& params)
     {
-        if (!_reverbAvailable)
-        {
-            return;
-        }
-
         auto* inst = getInstance(handle);
         if (inst == nullptr)
         {
             return;
         }
-
-        if (params.gain > 0.0f)
-        {
-            alEffectf(_reverbEffect, AL_REVERB_DENSITY, params.density);
-            alEffectf(_reverbEffect, AL_REVERB_DIFFUSION, params.diffusion);
-            alEffectf(_reverbEffect, AL_REVERB_GAIN, params.gain);
-            alEffectf(_reverbEffect, AL_REVERB_GAINHF, params.gainHF);
-            alEffectf(_reverbEffect, AL_REVERB_DECAY_TIME, params.decayTime);
-            alEffectf(_reverbEffect, AL_REVERB_DECAY_HFRATIO, params.decayHFRatio);
-            alEffectf(_reverbEffect, AL_REVERB_REFLECTIONS_GAIN, params.reflectionsGain);
-            alEffectf(_reverbEffect, AL_REVERB_REFLECTIONS_DELAY, params.reflectionsDelay);
-            alEffectf(_reverbEffect, AL_REVERB_LATE_REVERB_GAIN, params.lateReverbGain);
-            alEffectf(_reverbEffect, AL_REVERB_LATE_REVERB_DELAY, params.lateReverbDelay);
-            alAuxiliaryEffectSloti(_reverbSlot, AL_EFFECTSLOT_EFFECT, static_cast<ALint>(_reverbEffect));
-            alSource3i(inst->sourceId, AL_AUXILIARY_SEND_FILTER, static_cast<ALint>(_reverbSlot), 0, AL_FILTER_NULL);
-        }
-        else
-        {
-            alSource3i(inst->sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
-        }
+        inst->reverb = params;
+        applyReverb(*inst);
     }
 
     // Global control
@@ -563,13 +799,7 @@ namespace OpenLoco::Audio
         {
             if (inst.active)
             {
-                alSourceStop(inst.sourceId);
-                alSourcei(inst.sourceId, AL_BUFFER, 0);
-                if (_reverbAvailable)
-                {
-                    alSource3i(inst.sourceId, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, 0, AL_FILTER_NULL);
-                }
-                inst.active = false;
+                releaseInstance(inst);
             }
         }
     }
@@ -579,15 +809,9 @@ namespace OpenLoco::Audio
         _isPaused = true;
         for (auto& inst : _instances)
         {
-            if (!inst.active)
+            if (inst.active)
             {
-                continue;
-            }
-            int32_t state = 0;
-            alGetSourcei(inst.sourceId, AL_SOURCE_STATE, &state);
-            if (state == AL_PLAYING)
-            {
-                alSourcePause(inst.sourceId);
+                pauseInstance(inst);
             }
         }
     }
@@ -597,15 +821,9 @@ namespace OpenLoco::Audio
         _isPaused = false;
         for (auto& inst : _instances)
         {
-            if (!inst.active)
+            if (inst.active && inst.state == PlaybackState::paused)
             {
-                continue;
-            }
-            int32_t state = 0;
-            alGetSourcei(inst.sourceId, AL_SOURCE_STATE, &state);
-            if (state == AL_PAUSED)
-            {
-                alSourcePlay(inst.sourceId);
+                startInstance(inst);
             }
         }
     }

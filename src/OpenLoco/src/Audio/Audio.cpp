@@ -583,7 +583,7 @@ namespace OpenLoco::Audio
 
     void tick()
     {
-        reclaimFinishedInstances();
+        updateInstances();
         tickVehicleNoise();
         tickAmbientNoise();
     }
