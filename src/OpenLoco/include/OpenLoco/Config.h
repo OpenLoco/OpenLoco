@@ -139,6 +139,8 @@ namespace OpenLoco::Config
         bool playJukeboxMusic = true;
         bool playTitleMusic = true;
         bool playNewsSounds = true;
+        bool enable3DAudio = true;
+        bool enableReverb = true;
         MusicPlaylistType playlist;
         Playlist customJukebox;
     };

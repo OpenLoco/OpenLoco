@@ -9,6 +9,16 @@
 #include <string>
 #include <vector>
 
+namespace OpenLoco
+{
+    class ZoomLevel;
+}
+
+namespace OpenLoco::Ui
+{
+    struct Viewport;
+}
+
 namespace OpenLoco::Environment
 {
     enum class PathId : uint8_t;
@@ -109,32 +119,10 @@ namespace OpenLoco::Audio
     std::optional<BufferId> loadMusicSample(Environment::PathId asset);
 
     int32_t calculatePan(const coord_t coord, const int32_t screenSize);
+    FVector3 getListenerRelativePosition(const Ui::Viewport& viewport, const World::Pos3& pos);
+    FVector3 getListenerRelativeVelocity(const FVector3& velocity);
+    void setDistanceEffect(AudioHandle handle, ZoomLevel zoom);
 
-    constexpr int32_t kVolumeDbMin = -6000;
-
-    inline int32_t percentToDb(int32_t percent)
-    {
-        if (percent <= 0)
-        {
-            return kVolumeDbMin;
-        }
-        if (percent >= 100)
-        {
-            return 0;
-        }
-        return static_cast<int32_t>(2000.0f * std::log10(static_cast<float>(percent) / 100.0f));
-    }
-
-    inline int32_t dbToPercent(int32_t db)
-    {
-        if (db <= kVolumeDbMin)
-        {
-            return 0;
-        }
-        if (db >= 0)
-        {
-            return 100;
-        }
-        return static_cast<int32_t>(100.0f * std::pow(10.0f, static_cast<float>(db) / 2000.0f));
-    }
+    int32_t percentToDb(int32_t percent);
+    int32_t dbToPercent(int32_t db);
 }

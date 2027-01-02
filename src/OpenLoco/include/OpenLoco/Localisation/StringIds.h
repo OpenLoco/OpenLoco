@@ -2196,6 +2196,8 @@ namespace OpenLoco::StringIds
     constexpr StringId preferred_toolbar_layout_horizontally_centred = 2484;
     constexpr StringId preferred_toolbar_layout_all_panels_on_top = 2485;
     constexpr StringId preferred_toolbar_layout_all_panels_centred_on_top = 2486;
+    constexpr StringId enable_3d_audio = 2487;
+    constexpr StringId enable_reverb = 2488;
 
     constexpr StringId temporary_object_load_str_0 = 8192;
     constexpr StringId temporary_object_load_str_1 = 8193;

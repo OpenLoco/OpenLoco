@@ -14,8 +14,12 @@
 #include <OpenLoco/Audio/AudioEngine.h>
 #include <OpenLoco/Core/Exception.hpp>
 #include <OpenLoco/Core/FileStream.h>
+#include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
+#include <limits>
+#include <numbers>
 #include <numeric>
 #include <unordered_map>
 
@@ -32,6 +36,70 @@ namespace OpenLoco::Audio
 {
     static constexpr int32_t kPlayAtCentre = 0x8000;
     static constexpr int32_t kPlayAtLocation = 0x8001;
+    static constexpr int32_t kVolumeDbMin = -10000;
+
+    static constexpr ReverbParams kDistantReverb = {
+        .density = 1.0f,
+        .diffusion = 0.3f,
+        .gain = 0.6f,
+        .gainHF = 0.15f,
+        .decayTime = 3.0f,
+        .decayHFRatio = 0.5f,
+        .reflectionsGain = 0.0f,
+        .reflectionsDelay = 0.03f,
+        .lateReverbGain = 1.26f,
+        .lateReverbDelay = 0.1f,
+    };
+    static constexpr uint32_t kDistantReverbSlot = 1;
+
+    struct DistanceEffect
+    {
+        float directGain;
+        float directGainHF;
+        float reverbGain;
+    };
+
+    static constexpr std::array<DistanceEffect, 4> kDistanceEffects = { {
+        { 1.0f, 1.0f, 0.0f },
+        { 1.0f, 0.6f, 0.03f },
+        { 1.0f, 0.3f, 0.08f },
+        { 1.0f, 0.12f, 0.15f },
+    } };
+
+    static ReverbId _distantReverb = ReverbId::null;
+    static float _distantReverbGain = 0.0f;
+
+    struct LocatedSound
+    {
+        AudioHandle handle;
+        SoundId id;
+        World::Pos3 loc;
+        AudioAttributes attribs;
+    };
+
+    static std::vector<LocatedSound> _locatedSounds;
+
+    static constexpr float kListenerElevation = std::numbers::pi_v<float> / 6.0f;
+    static constexpr float kListenerHalfFov = std::numbers::pi_v<float> / 6.0f;
+    static constexpr float kListenerHeightScale = 0.8164966f;
+    static constexpr int32_t kListenerMinViewWidth = 64;
+
+    struct Listener
+    {
+        const Viewport* viewport = nullptr;
+        int32_t viewX{};
+        int32_t viewY{};
+        int32_t viewWidth{};
+        int32_t viewHeight{};
+        int32_t rotation{};
+        float screenX{};
+        float ground{};
+        float height{};
+        float distance{};
+        float scale{};
+    };
+
+    static Listener _listener;
 
     static bool _audioIsEnabled = true;
     static std::vector<std::string> _devices;
@@ -214,6 +282,8 @@ namespace OpenLoco::Audio
         const auto& cfg = Config::get();
         openDevice(cfg.audio.device);
         initialize();
+        initialiseVehicleReverb();
+        _distantReverb = createReverb(kDistantReverb);
 
         setChannelVolume(ChannelId::master, percentToDb(cfg.audio.masterVolume));
         setChannelVolume(ChannelId::music, percentToDb(cfg.audio.musicVolume));
@@ -332,7 +402,7 @@ namespace OpenLoco::Audio
 
     void pauseSound()
     {
-        stopVehicleNoise();
+        pauseVehicleNoise();
         stopAmbientNoise();
         if (!SceneManager::isTitleMode())
         {
@@ -342,6 +412,7 @@ namespace OpenLoco::Audio
 
     void unpauseSound()
     {
+        unpauseVehicleNoise();
         unpauseMusic();
     }
 
@@ -420,8 +491,11 @@ namespace OpenLoco::Audio
                     zVol = 8;
                 }
             }
-            const auto zoomAttenuation = std::max<int8_t>(static_cast<int8_t>(viewport.zoom), ZoomLevel::full);
-            volume = ((-1024 * zoomAttenuation - 1) << zVol) + 1;
+            if (zVol != 0 || !Config::get().audio.enable3DAudio)
+            {
+                const auto zoomAttenuation = std::max<int8_t>(static_cast<int8_t>(viewport.zoom), ZoomLevel::full);
+                volume = ((-1024 * zoomAttenuation - 1) << zVol) + 1;
+            }
         }
         return volume;
     }
@@ -465,6 +539,179 @@ namespace OpenLoco::Audio
         return (relativePosition - (1 << 15)) / 16;
     }
 
+    static const Listener& getListener(const Viewport& viewport)
+    {
+        const auto rotation = WindowManager::getCurrentRotation();
+        if (_listener.viewport == &viewport
+            && _listener.viewX == viewport.viewX
+            && _listener.viewY == viewport.viewY
+            && _listener.viewWidth == viewport.viewWidth
+            && _listener.viewHeight == viewport.viewHeight
+            && _listener.rotation == rotation)
+        {
+            return _listener;
+        }
+
+        const auto height = World::TileManager::getHeight(viewport.getCentreMapPosition()).landHeight;
+        const auto unitsPerPixel = 1.0f / (2.0f * std::numbers::sqrt2_v<float> * std::tan(kListenerHalfFov));
+
+        _listener.viewport = &viewport;
+        _listener.viewX = viewport.viewX;
+        _listener.viewY = viewport.viewY;
+        _listener.viewWidth = viewport.viewWidth;
+        _listener.viewHeight = viewport.viewHeight;
+        _listener.rotation = rotation;
+        _listener.screenX = viewport.viewX + viewport.viewWidth / 2.0f;
+        _listener.ground = viewport.viewY + viewport.viewHeight / 2.0f + height;
+        _listener.height = height;
+        _listener.distance = viewport.viewWidth * unitsPerPixel;
+        _listener.scale = 1.0f / (std::max(viewport.width, kListenerMinViewWidth) * unitsPerPixel);
+        return _listener;
+    }
+
+    static FVector3 toListenerSpace(float right, float ground, float height)
+    {
+        static const float kSinElevation = std::sin(kListenerElevation);
+        static const float kCosElevation = std::cos(kListenerElevation);
+
+        FVector3 result{};
+        result.x = right;
+        result.y = height * kCosElevation - ground * kSinElevation;
+        result.z = ground * kCosElevation + height * kSinElevation;
+        return result;
+    }
+
+    FVector3 getListenerRelativePosition(const Viewport& viewport, const World::Pos3& pos)
+    {
+        const auto& listener = getListener(viewport);
+        const auto vpos = World::gameToScreen(pos, listener.rotation);
+
+        const auto right = (vpos.x - listener.screenX) / std::numbers::sqrt2_v<float>;
+        const auto ground = (vpos.y + pos.z - listener.ground) * std::numbers::sqrt2_v<float>;
+        const auto height = (pos.z - listener.height) * kListenerHeightScale;
+
+        auto result = toListenerSpace(right, ground, height);
+        result.x *= listener.scale;
+        result.y *= listener.scale;
+        result.z = std::min(result.z - listener.distance, listener.distance * -0.25f) * listener.scale;
+        return result;
+    }
+
+    FVector3 getListenerRelativeVelocity(const FVector3& velocity)
+    {
+        Math::Vector::TVector2<float> horizontal{};
+        horizontal.x = velocity.x;
+        horizontal.y = velocity.y;
+        const auto rotated = Math::Vector::rotate(horizontal, WindowManager::getCurrentRotation());
+
+        const auto right = (rotated.y - rotated.x) / std::numbers::sqrt2_v<float>;
+        const auto ground = (rotated.y + rotated.x) / std::numbers::sqrt2_v<float>;
+        return toListenerSpace(right, ground, velocity.z);
+    }
+
+    static const DistanceEffect& getDistanceEffect(ZoomLevel zoom)
+    {
+        if (!Config::get().audio.enable3DAudio)
+        {
+            return kDistanceEffects[0];
+        }
+        const auto level = std::clamp<int32_t>(static_cast<int8_t>(zoom), 0, static_cast<int32_t>(kDistanceEffects.size()) - 1);
+        return kDistanceEffects[level];
+    }
+
+    void setDistanceEffect(AudioHandle handle, ZoomLevel zoom)
+    {
+        const auto& effect = getDistanceEffect(zoom);
+        setDirectFilter(handle, effect.directGain, effect.directGainHF);
+        setReverb(handle, kDistantReverbSlot, effect.reverbGain > 0.0f && _distantReverbGain > 0.0f ? _distantReverb : ReverbId::null);
+    }
+
+    static void tickDistantReverb()
+    {
+        const auto* viewport = WindowManager::getMainViewport();
+        if (viewport != nullptr)
+        {
+            _distantReverbGain = Config::get().audio.enableReverb ? getDistanceEffect(viewport->zoom).reverbGain : 0.0f;
+            setReverbGain(_distantReverb, _distantReverbGain);
+        }
+    }
+
+    static void tickLocatedSounds()
+    {
+        const auto enable3DAudio = Config::get().audio.enable3DAudio;
+        for (size_t i = 0; i < _locatedSounds.size();)
+        {
+            if (!isPlaying(_locatedSounds[i].handle))
+            {
+                _locatedSounds[i] = _locatedSounds.back();
+                _locatedSounds.pop_back();
+                continue;
+            }
+
+            auto& sound = _locatedSounds[i];
+            i++;
+
+            if (!enable3DAudio && !sound.attribs.position.has_value())
+            {
+                continue;
+            }
+
+            const auto vpos = World::gameToScreen(sound.loc, WindowManager::getCurrentRotation());
+            auto [w, viewport] = findBestViewportForSound(vpos);
+            if (viewport == nullptr)
+            {
+                w = WindowManager::getMainWindow();
+                viewport = WindowManager::getMainViewport();
+                if (w == nullptr || viewport == nullptr)
+                {
+                    continue;
+                }
+            }
+
+            if (enable3DAudio)
+            {
+                sound.attribs.position = getListenerRelativePosition(*viewport, sound.loc);
+            }
+            else
+            {
+                const auto x = std::clamp<int32_t>(viewport->viewportToWindow(vpos).x + w->x, std::numeric_limits<coord_t>::min(), std::numeric_limits<coord_t>::max());
+                sound.attribs.position.reset();
+                sound.attribs.pan = calculatePan(static_cast<coord_t>(x), Ui::width());
+            }
+
+            auto attribs = sound.attribs;
+            attribs.volume += calculateVolumeFromViewport(sound.id, sound.loc, *viewport);
+            setDistanceEffect(sound.handle, viewport->zoom);
+            setAttributes(sound.handle, attribs);
+        }
+    }
+
+    int32_t percentToDb(int32_t percent)
+    {
+        if (percent <= 0)
+        {
+            return kVolumeDbMin;
+        }
+        if (percent >= 100)
+        {
+            return 0;
+        }
+        return static_cast<int32_t>(2000.0f * std::log10(static_cast<float>(percent) / 100.0f));
+    }
+
+    int32_t dbToPercent(int32_t db)
+    {
+        if (db <= kVolumeDbMin)
+        {
+            return 0;
+        }
+        if (db >= 0)
+        {
+            return 100;
+        }
+        return static_cast<int32_t>(100.0f * std::pow(10.0f, static_cast<float>(db) / 2000.0f));
+    }
+
     void playSound(SoundId id, ChannelId channel, const World::Pos3& loc, int32_t volume, int32_t pan, int32_t frequency)
     {
         if (!_audioIsEnabled)
@@ -472,7 +719,10 @@ namespace OpenLoco::Audio
             return;
         }
 
+        std::optional<ZoomLevel> zoom;
+        std::optional<FVector3> position;
         volume += getVolumeForSoundId(id);
+        const auto baseVolume = volume;
         if (pan == kPlayAtLocation)
         {
             auto vpos = World::gameToScreen(loc, WindowManager::getCurrentRotation());
@@ -482,8 +732,17 @@ namespace OpenLoco::Audio
                 return;
             }
 
+            zoom = viewport->zoom;
             volume += calculateVolumeFromViewport(id, loc, *viewport);
-            pan = viewport->viewportToWindow(vpos).x + w->x;
+            if (Config::get().audio.enable3DAudio)
+            {
+                position = getListenerRelativePosition(*viewport, loc);
+                pan = 0;
+            }
+            else
+            {
+                pan = viewport->viewportToWindow(vpos).x + w->x;
+            }
             if (volume < -10000)
             {
                 return;
@@ -507,7 +766,14 @@ namespace OpenLoco::Audio
             attribs.pan = pan;
             attribs.frequency = frequency;
             attribs.loop = false;
+            attribs.position = position;
             auto handle = create(*buffer, channel, attribs);
+            if (zoom.has_value())
+            {
+                setDistanceEffect(handle, *zoom);
+                attribs.volume = baseVolume;
+                _locatedSounds.push_back({ handle, id, loc, attribs });
+            }
             Audio::play(handle);
         }
     }
@@ -555,9 +821,14 @@ namespace OpenLoco::Audio
 
     void tick()
     {
-        reclaimFinishedInstances();
+        _listener.viewport = nullptr;
+        beginUpdate();
+        updateInstances();
+        tickDistantReverb();
+        tickLocatedSounds();
         tickVehicleNoise();
         tickAmbientNoise();
+        endUpdate();
     }
 
     void resetSoundObjects()

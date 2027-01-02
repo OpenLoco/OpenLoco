@@ -1,5 +1,6 @@
 #include "Audio/AmbientAudio.h"
 #include "Audio/Audio.h"
+#include "Config.h"
 #include "Environment.h"
 #include "Game.h"
 #include "GameStateFlags.h"
@@ -20,6 +21,7 @@ namespace OpenLoco::Audio
 {
     static AudioHandle _ambientHandle = AudioHandle::null;
     static int32_t _ambientVolume = 0;
+    static int32_t _ambientMaxVolume = 0;
     static std::optional<PathId> _chosenAmbientNoisePathId = std::nullopt;
 
     static constexpr auto kAmbientMinVolume = -3500;
@@ -158,7 +160,9 @@ namespace OpenLoco::Audio
         }
         else
         {
-            auto newVolume = std::min(_ambientVolume + kAmbientVolumeChangePerTick, maxVolume);
+            const bool fadedIn = Config::get().audio.enable3DAudio && _ambientVolume == _ambientMaxVolume;
+            auto newVolume = fadedIn ? maxVolume : std::min(_ambientVolume + kAmbientVolumeChangePerTick, maxVolume);
+            _ambientMaxVolume = maxVolume;
             _ambientVolume = newVolume;
             if (_ambientHandle != AudioHandle::null)
             {

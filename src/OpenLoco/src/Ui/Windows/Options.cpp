@@ -1083,7 +1083,9 @@ namespace OpenLoco::Ui::Windows::Options
 
         constexpr auto kSoundGroupOffset = 49;
         constexpr auto kDeviceRowOffset = kNormalTextRowOffset;
-        constexpr auto kSoundGroupHeight = kDeviceRowOffset + kNormalTextRowOffset + 4;
+        constexpr auto k3DAudioRowOffset = kDeviceRowOffset + kNormalTextRowOffset;
+        constexpr auto kReverbRowOffset = k3DAudioRowOffset + kNormalTextRowOffset;
+        constexpr auto kSoundGroupHeight = kReverbRowOffset + kNormalTextRowOffset + 4;
 
         constexpr auto kVolumeGroupOffset = kSoundGroupOffset + kSoundGroupHeight + 4;
         constexpr auto kVolumeFirstSliderYOffset = 16;
@@ -1110,6 +1112,8 @@ namespace OpenLoco::Ui::Windows::Options
             frame_sound = Common::widx::tab_miscellaneous + 1,
             audio_device,
             audio_device_btn,
+            enable_3d_audio,
+            enable_reverb,
 
             frame_volume,
             volume_master_label,
@@ -1135,6 +1139,8 @@ namespace OpenLoco::Ui::Windows::Options
         {
             constexpr WidgetId kAudioDevice{ "audio_device" };
             constexpr WidgetId kAudioDeviceBtn{ "audio_device_btn" };
+            constexpr WidgetId kEnable3DAudio{ "enable_3d_audio" };
+            constexpr WidgetId kEnableReverb{ "enable_reverb" };
             constexpr WidgetId kPlayTitleMusic{ "play_title_music" };
             constexpr WidgetId kVolumeMaster{ "volume_master" };
             constexpr WidgetId kVolumeMusic{ "volume_music" };
@@ -1156,6 +1162,8 @@ namespace OpenLoco::Ui::Windows::Options
 
             Widgets::GroupBox({ 4, kSoundGroupOffset }, { kWindowSize.width - 8, kSoundGroupHeight }, WindowColour::secondary, StringIds::frame_sound),
             Widgets::dropdownWidgets(Widx::kAudioDevice, Widx::kAudioDeviceBtn, { 10, kSoundGroupOffset + kDeviceRowOffset }, { 346, 12 }, WindowColour::secondary, StringIds::stringid),
+            Widgets::Checkbox(Widx::kEnable3DAudio, { 10, kSoundGroupOffset + k3DAudioRowOffset }, { 346, 12 }, WindowColour::secondary, StringIds::enable_3d_audio),
+            Widgets::Checkbox(Widx::kEnableReverb, { 10, kSoundGroupOffset + kReverbRowOffset }, { 346, 12 }, WindowColour::secondary, StringIds::enable_reverb),
 
             Widgets::GroupBox({ 4, kVolumeGroupOffset }, { kWindowSize.width - 8, kVolumeGroupHeight }, WindowColour::secondary, StringIds::frame_volume),
             Widgets::Label({ kSliderPrimaryLabelX, getSliderRowY(0) + 3 }, { kSliderLabelWidth, 12 }, WindowColour::secondary, ContentAlign::left, StringIds::master_volume),
@@ -1219,6 +1227,15 @@ namespace OpenLoco::Ui::Windows::Options
             self.widgets[widx::volume_ui].content = getSliderPos(Audio::ChannelId::ui);
             self.widgets[widx::volume_ambient].content = getSliderPos(Audio::ChannelId::ambient);
 
+            if (Config::get().audio.enable3DAudio)
+            {
+                self.activatedWidgets |= (1ULL << widx::enable_3d_audio);
+            }
+            if (Config::get().audio.enableReverb)
+            {
+                self.activatedWidgets |= (1ULL << widx::enable_reverb);
+            }
+
             // Play music checkboxes
             if (Config::get().audio.playTitleMusic)
             {
@@ -1250,6 +1267,24 @@ namespace OpenLoco::Ui::Windows::Options
 
             switch (id)
             {
+                case Widx::kEnable3DAudio:
+                {
+                    auto& cfg = Config::get();
+                    cfg.audio.enable3DAudio = !cfg.audio.enable3DAudio;
+                    Config::write();
+                    self.invalidate();
+                    return;
+                }
+
+                case Widx::kEnableReverb:
+                {
+                    auto& cfg = Config::get();
+                    cfg.audio.enableReverb = !cfg.audio.enableReverb;
+                    Config::write();
+                    self.invalidate();
+                    return;
+                }
+
                 case Widx::kPlayTitleMusic:
                     playTitleMusicOnMouseUp(self);
                     return;

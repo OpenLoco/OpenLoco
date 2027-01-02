@@ -13,6 +13,7 @@ set(private_files
 set(public_link_libraries
     Core
     Diagnostics
+    Math
 )
 
 set(private_link_libraries

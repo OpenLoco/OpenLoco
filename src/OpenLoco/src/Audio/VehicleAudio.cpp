@@ -1,5 +1,6 @@
 #include "Audio/VehicleAudio.h"
 #include "Audio/Audio.h"
+#include "Config.h"
 #include "Entities/EntityManager.h"
 #include "Game.h"
 #include "GameStateFlags.h"
@@ -16,6 +17,10 @@
 #include "Vehicles/VehicleManager.h"
 #include "Vehicles/VehicleTail.h"
 #include <OpenLoco/Audio/AudioEngine.h>
+#include <OpenLoco/Math/Trigonometry.hpp>
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
 using namespace OpenLoco::Ui;
 using namespace OpenLoco::Diagnostics;
@@ -28,11 +33,12 @@ namespace OpenLoco::Audio
     constexpr int32_t kVolumeMin = -100'00;
     constexpr int32_t kVehicleVolumeCalcMin = -81'91;
     constexpr int32_t kPanFalloffStart = 2048;
-    constexpr int32_t kPanFalloffEnd = 3072;
+    constexpr int32_t kPanFalloffEnd = 4096;
+    constexpr float kMetresPerSecondPerMph = 0.44704f;
 
     static int8_t getZoomVolumeModifier(ZoomLevel zoom)
     {
-        return std::clamp<int8_t>(static_cast<int8_t>(zoom), 0, 2) * kVolumeModifierZoomIncrement;
+        return std::clamp<int8_t>(static_cast<int8_t>(zoom), 0, 3) * kVolumeModifierZoomIncrement;
     }
 
     static bool isUnderground(const World::Pos3& pos)
@@ -58,27 +64,51 @@ namespace OpenLoco::Audio
         .lateReverbDelay = 0.025f,
     };
 
-    static constexpr ReverbParams kNoReverb = {
-        .gain = 0.0f,
-    };
+    static constexpr uint32_t kTunnelReverbSlot = 0;
 
-    static uint8_t getFalloffModifier(int32_t pan)
+    static ReverbId _tunnelReverb = ReverbId::null;
+
+    void initialiseVehicleReverb()
+    {
+        _tunnelReverb = createReverb(kTunnelReverb);
+    }
+
+    static ReverbId getTunnelReverb(bool underground)
+    {
+        return underground && Config::get().audio.enableReverb ? _tunnelReverb : ReverbId::null;
+    }
+
+    static int32_t getFalloffVolume(int32_t pan)
     {
         const auto absPan = std::abs(pan);
-
-        uint8_t falloffModifier = kVolumeModifierMax;
-        if (absPan > kPanFalloffStart)
+        if (absPan <= kPanFalloffStart)
         {
-            if (absPan > kPanFalloffEnd)
-            {
-                falloffModifier = 0;
-            }
-            else
-            {
-                falloffModifier = static_cast<uint8_t>(std::min<uint16_t>((kPanFalloffEnd - absPan) / 4, kVolumeModifierMax));
-            }
+            return 0;
         }
-        return falloffModifier;
+        if (absPan >= kPanFalloffEnd)
+        {
+            return kVolumeMin;
+        }
+
+        const auto remaining = static_cast<float>(kPanFalloffEnd - absPan) / (kPanFalloffEnd - kPanFalloffStart);
+        return static_cast<int32_t>(2000.0f * std::log10(remaining * remaining));
+    }
+
+    static bool isFollowingVehicle(const Ui::Window& window, EntityId headId)
+    {
+        if (!Config::get().audio.enable3DAudio)
+        {
+            return false;
+        }
+
+        const auto targetId = window.viewportConfigurations[0].viewportTargetSprite;
+        if (targetId == EntityId::null)
+        {
+            return false;
+        }
+        const auto* entity = EntityManager::get<EntityBase>(targetId);
+        const auto* vehicle = entity != nullptr ? entity->asBase<Vehicles::VehicleBase>() : nullptr;
+        return vehicle != nullptr && vehicle->getHead() == headId;
     }
 
     static std::pair<Ui::Window*, Viewport*> findBestViewportForEntity(const World::Pos3& position, EntityId headId)
@@ -86,17 +116,14 @@ namespace OpenLoco::Audio
         auto vpPos = World::gameToScreen(position, WindowManager::getCurrentRotation());
 
         auto main = WindowManager::getMainWindow();
-        if (main != nullptr && main->viewports[0] != nullptr)
+        const auto hasMainViewport = main != nullptr && main->viewports[0] != nullptr;
+        if (hasMainViewport && isFollowingVehicle(*main, headId))
         {
-            if (main->savedView.isEntityView() && main->savedView.entityId == headId)
-            {
-                return { main, main->viewports[0] };
-            }
-            if (main->viewports[0]->contains(vpPos))
-            {
-                return { main, main->viewports[0] };
-            }
+            return { main, main->viewports[0] };
         }
+
+        const auto isVisibleInMain = hasMainViewport && main->viewports[0]->contains(vpPos);
+        std::pair<Ui::Window*, Viewport*> visible{ nullptr, nullptr };
 
         for (size_t i = 0; i < WindowManager::count(); i++)
         {
@@ -110,43 +137,78 @@ namespace OpenLoco::Audio
             {
                 continue;
             }
-            if (w->savedView.isEntityView() && w->savedView.entityId == headId)
+            if (isFollowingVehicle(*w, headId))
             {
                 return { w, viewport };
             }
-            if (viewport->contains(vpPos))
+            if (!isVisibleInMain && visible.second == nullptr && viewport->contains(vpPos))
             {
-                return { w, viewport };
+                visible = { w, viewport };
             }
+        }
+
+        if (visible.second != nullptr)
+        {
+            return visible;
+        }
+
+        if (hasMainViewport)
+        {
+            return { main, main->viewports[0] };
         }
 
         return { nullptr, nullptr };
     }
 
-    static AudioAttributes getVehicleAudioAttributes(const Vehicles::VehicleBase& base, const Vehicles::VehicleSound& soundParams, const Ui::Window& owner, const Viewport& viewport)
+    static float getPlaybackOffset(EntityId id)
+    {
+        return static_cast<uint16_t>(enumValue(id) * 40503U) / 65536.0f;
+    }
+
+    static FVector3 getVehicleVelocity(Speed32 speed, uint8_t yaw, Pitch pitch)
+    {
+        const auto metresPerSecond = speed.getRaw() / 65536.0f * kMetresPerSecondPerMph;
+        const auto& direction = Math::Trigonometry::kYawToDirectionVector[yaw & 0x3F];
+        const auto vertical = -Math::Trigonometry::kPitchHorizontalFactor[enumValue(pitch)] / 256.0f;
+        const auto horizontal = std::sqrt(1.0f - vertical * vertical);
+
+        FVector3 velocity{};
+        velocity.x = direction.x / 256.0f * horizontal * metresPerSecond;
+        velocity.y = direction.y / 256.0f * horizontal * metresPerSecond;
+        velocity.z = vertical * metresPerSecond;
+        return velocity;
+    }
+
+    static AudioAttributes getVehicleAudioAttributes(const Vehicles::VehicleBase& base, const Vehicles::VehicleSound& soundParams, const Ui::Window& owner, const Viewport& viewport, const bool underground)
     {
         auto vpPos = World::gameToScreen(base.position, WindowManager::getCurrentRotation());
         const auto uiPoint = viewport.viewportToWindow(vpPos) + owner.position();
 
-        const auto zoomVolumeModifier = getZoomVolumeModifier(viewport.zoom);
+        constexpr int32_t kCoordMin = std::numeric_limits<coord_t>::min();
+        constexpr int32_t kCoordMax = std::numeric_limits<coord_t>::max();
+        const auto panX = calculatePan(static_cast<coord_t>(std::clamp(uiPoint.x, kCoordMin, kCoordMax)), Ui::width());
+        const auto panY = calculatePan(static_cast<coord_t>(std::clamp(uiPoint.y, kCoordMin, kCoordMax)), Ui::height());
 
-        const auto panX = calculatePan(uiPoint.x, Ui::width());
-        const auto panY = calculatePan(uiPoint.y, Ui::height());
+        const auto enable3DAudio = Config::get().audio.enable3DAudio;
+        const auto zoomVolumeModifier = enable3DAudio ? 0 : getZoomVolumeModifier(viewport.zoom);
+        const auto undergroundModifier = underground ? kVolumeModifierUnderground : 0;
 
-        const auto undergroundModifier = isUnderground(base.position) ? kVolumeModifierUnderground : 0;
+        const auto falloffVolume = std::min(getFalloffVolume(panX), getFalloffVolume(panY));
 
-        const auto xFalloffModifier = getFalloffModifier(panX);
-        const auto yFalloffModifier = getFalloffModifier(panY);
+        const auto overallVolumeModifier = std::max(kVolumeModifierMax + undergroundModifier + zoomVolumeModifier, 0);
 
-        const auto falloffVolumeModifier = std::min(xFalloffModifier, yFalloffModifier);
-
-        const auto overallVolumeModifier = std::max(falloffVolumeModifier + undergroundModifier + zoomVolumeModifier, 0);
-
-        const auto volume = std::max(((soundParams.drivingSoundVolume * overallVolumeModifier) / 8) + kVehicleVolumeCalcMin, kVolumeMin);
+        const auto volume = std::max(((soundParams.drivingSoundVolume * overallVolumeModifier) / 8) + kVehicleVolumeCalcMin + falloffVolume, kVolumeMin);
 
         AudioAttributes attribs{};
         attribs.volume = volume;
-        attribs.pan = panX;
+        if (enable3DAudio)
+        {
+            attribs.position = getListenerRelativePosition(viewport, base.position);
+        }
+        else
+        {
+            attribs.pan = panX;
+        }
         attribs.frequency = soundParams.drivingSoundFrequency;
         return attribs;
     }
@@ -161,7 +223,7 @@ namespace OpenLoco::Audio
         sound.activeSoundId = SoundObjectId::null;
     }
 
-    static void tickSingleVehicleSound(Vehicles::VehicleBase& base, Vehicles::VehicleSound& sound, EntityId headId)
+    static void tickSingleVehicleSound(Vehicles::VehicleBase& base, Vehicles::VehicleSound& sound, EntityId headId, const FVector3& velocity)
     {
         if (sound.drivingSoundId == SoundObjectId::null)
         {
@@ -175,25 +237,33 @@ namespace OpenLoco::Audio
         auto [vpOwner, viewport] = findBestViewportForEntity(base.position, headId);
         if (viewport == nullptr)
         {
-            if (sound.audioHandle != AudioHandle::null)
-            {
-                stopVehicleSound(sound);
-            }
+            setPitch(sound.audioHandle, sound.drivingSoundFrequency);
+            setVolume(sound.audioHandle, kVolumeMin);
             return;
         }
 
         auto sid = makeObjectSoundId(sound.drivingSoundId);
-        auto attribs = getVehicleAudioAttributes(base, sound, *vpOwner, *viewport);
+        const auto underground = isUnderground(base.position);
+        auto attribs = getVehicleAudioAttributes(base, sound, *vpOwner, *viewport, underground);
+        if (Config::get().audio.enable3DAudio && !isFollowingVehicle(*vpOwner, headId))
+        {
+            attribs.velocity = getListenerRelativeVelocity(velocity);
+        }
+        attribs.loop = shouldSoundLoop(sid);
 
         if (sound.audioHandle == AudioHandle::null)
         {
-            attribs.loop = shouldSoundLoop(sid);
             auto buffer = getSoundBuffer(sid);
             if (buffer)
             {
                 sound.activeSoundId = sound.drivingSoundId;
                 sound.audioHandle = create(*buffer, ChannelId::vehicles, attribs);
-                setReverb(sound.audioHandle, isUnderground(base.position) ? kTunnelReverb : kNoReverb);
+                setReverb(sound.audioHandle, kTunnelReverbSlot, getTunnelReverb(underground));
+                setDistanceEffect(sound.audioHandle, viewport->zoom);
+                if (attribs.loop)
+                {
+                    setPlaybackOffset(sound.audioHandle, getPlaybackOffset(base.id));
+                }
                 Audio::play(sound.audioHandle);
             }
             return;
@@ -205,10 +275,9 @@ namespace OpenLoco::Audio
             return;
         }
 
-        setVolume(sound.audioHandle, attribs.volume);
-        setPan(sound.audioHandle, attribs.pan);
-        setPitch(sound.audioHandle, attribs.frequency);
-        setReverb(sound.audioHandle, isUnderground(base.position) ? kTunnelReverb : kNoReverb);
+        setReverb(sound.audioHandle, kTunnelReverbSlot, getTunnelReverb(underground));
+        setDistanceEffect(sound.audioHandle, viewport->zoom);
+        setAttributes(sound.audioHandle, attribs);
     }
 
     void tickVehicleNoise()
@@ -230,8 +299,12 @@ namespace OpenLoco::Audio
         {
             Vehicles::Vehicle train(*v);
             auto headId = v->id;
-            tickSingleVehicleSound(*train.veh2, train.veh2->sound, headId);
-            tickSingleVehicleSound(*train.tail, train.tail->sound, headId);
+            const auto speed = train.veh2->currentSpeed;
+            const auto isAircraft = v->mode == TransportMode::air;
+            const auto frontYaw = isAircraft ? v->spriteYaw : train.veh2->spriteYaw;
+            const auto frontPitch = isAircraft ? Pitch::flat : train.veh2->spritePitch;
+            tickSingleVehicleSound(*train.veh2, train.veh2->sound, headId, getVehicleVelocity(speed, frontYaw, frontPitch));
+            tickSingleVehicleSound(*train.tail, train.tail->sound, headId, getVehicleVelocity(speed, train.tail->spriteYaw, train.tail->spritePitch));
         }
     }
 
@@ -243,6 +316,7 @@ namespace OpenLoco::Audio
             stopVehicleSound(train.veh2->sound);
             stopVehicleSound(train.tail->sound);
         }
+        stopChannel(ChannelId::vehicles);
     }
 
     void stopVehicleNoise(EntityId head)
@@ -250,5 +324,25 @@ namespace OpenLoco::Audio
         Vehicles::Vehicle train(head);
         stopVehicleSound(train.veh2->sound);
         stopVehicleSound(train.tail->sound);
+    }
+
+    void pauseVehicleNoise()
+    {
+        for (auto* v : VehicleManager::VehicleList())
+        {
+            Vehicles::Vehicle train(*v);
+            pause(train.veh2->sound.audioHandle);
+            pause(train.tail->sound.audioHandle);
+        }
+    }
+
+    void unpauseVehicleNoise()
+    {
+        for (auto* v : VehicleManager::VehicleList())
+        {
+            Vehicles::Vehicle train(*v);
+            unpause(train.veh2->sound.audioHandle);
+            unpause(train.tail->sound.audioHandle);
+        }
     }
 }

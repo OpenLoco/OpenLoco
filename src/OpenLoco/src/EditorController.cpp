@@ -59,6 +59,7 @@ namespace OpenLoco::EditorController
         WindowManager::closeAllFloatingWindows();
         resetSubsystems();
         MessageManager::reset();
+        Audio::stopVehicleNoise();
         Audio::pauseSound();
         Audio::unpauseSound();
         ObjectManager::unloadAll();

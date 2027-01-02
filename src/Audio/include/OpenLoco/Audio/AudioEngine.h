@@ -4,19 +4,25 @@
 #include "AudioEffect.h"
 #include "AudioFormat.h"
 #include "AudioHandle.h"
+#include <OpenLoco/Math/Vector.hpp>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
 
 namespace OpenLoco::Audio
 {
+    using FVector3 = Math::Vector::TVector3<float>;
+
     struct AudioAttributes
     {
         int32_t volume{};
         int32_t pan{};
         int32_t frequency{};
         bool loop = false;
+        std::optional<FVector3> position{};
+        FVector3 velocity{};
     };
 
     void initialize();
@@ -45,16 +51,23 @@ namespace OpenLoco::Audio
     void setVolume(AudioHandle handle, int32_t volume);
     void setPan(AudioHandle handle, int32_t pan);
     void setPitch(AudioHandle handle, int32_t frequency);
+    void setPlaybackOffset(AudioHandle handle, float fraction);
     void setAttributes(AudioHandle handle, const AudioAttributes& attribs);
 
     // Channel volume control
     void setChannelVolume(ChannelId channel, int32_t volume);
     int32_t getChannelVolume(ChannelId channel);
+    void stopChannel(ChannelId channel);
 
     // Effects
-    void setReverb(AudioHandle handle, const ReverbParams& params);
+    ReverbId createReverb(const ReverbParams& params);
+    void setReverbGain(ReverbId reverb, float gain);
+    void setReverb(AudioHandle handle, uint32_t slot, ReverbId reverb, float gain = 1.0f);
+    void setDirectFilter(AudioHandle handle, float gain, float gainHF);
 
-    void reclaimFinishedInstances();
+    void updateInstances();
+    void beginUpdate();
+    void endUpdate();
 
     // Global control
     void stopAll();
