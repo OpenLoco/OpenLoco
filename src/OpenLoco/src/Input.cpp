@@ -182,7 +182,7 @@ namespace OpenLoco::Input
                     break;
                 }
                 case SDL_EVENT_MOUSE_WHEEL:
-                    mouseWheel(e.wheel.y);
+                    mouseWheel(e.wheel.integer_y);
                     break;
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                 {
